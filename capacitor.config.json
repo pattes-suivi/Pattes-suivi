@@ -1,0 +1,14 @@
+{
+  "appId": "fr.pattes.carnet",
+  "appName": "Pattes",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

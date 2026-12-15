@@ -1,0 +1,16 @@
+{
+  "name": "pattes-app",
+  "version": "1.0.0",
+  "description": "Pattes — Carnet de santé, suivi vétérinaire et alerte animal",
+  "private": true,
+  "scripts": {
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
