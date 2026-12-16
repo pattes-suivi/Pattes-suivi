@@ -1,6 +1,6 @@
 # Pattes — Génération de l'APK Android (100 % gratuit)
 
-Cet environnement Python ne dispose pas du SDK Android / Gradle pour compiler directement le binaire `.apk` en local, mais ce projet est **prêt à compiler automatiquement et gratuitement** via **GitHub Actions** (ou **PWABuilder**).
+Ce projet est **prêt à compiler automatiquement et gratuitement** via **GitHub Actions** (ou **PWABuilder**).
 
 ## Option 1 : Compiler l'APK gratuitement via GitHub Actions (recommandé)
 1. Crée un dépôt gratuit sur **GitHub** (public ou privé).
