@@ -3,22 +3,2129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pattes – test</title>
+<title>Pattes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f7d6d">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+(function(){
+function ua(){var m=navigator.userAgent.match(/Chrome\/[\d.]+/);return m?m[0]:navigator.userAgent}
+function show(msg,always){try{var a=document.getElementById("app");if(!a)return;var loading=!a.innerHTML||a.innerHTML.indexOf("Chargement de Pattes")>-1;if(!loading&&!always)return;
+var h='<div class="card"><b>Erreur au lancement</b><div class="sub">'+String(msg).replace(/</g,"&lt;")+'</div><div class="sub">'+ua()+'</div></div>';
+if(loading)a.innerHTML=h;else a.insertAdjacentHTML("afterbegin",h)}catch(e){}}
+window.onerror=function(m,s,l){show(m+" (ligne "+l+")",true)};
+window.addEventListener("unhandledrejection",function(e){show("Promesse refusée : "+(e.reason&&e.reason.message||e.reason),false)});
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-html,body{margin:0;background:#ffffff;color:#111111;font:18px/1.5 system-ui,sans-serif}
-body{padding:calc(24px + env(safe-area-inset-top,0px)) 20px 24px}
-h1{font-size:24px;margin:0 0 12px}
-.ok{color:#0a7a3d;font-weight:700}
-button{display:block;width:100%;margin:18px 0;padding:16px;border:0;border-radius:12px;background:#2f7d6d;color:#fff;font:inherit;font-weight:700}
-small{color:#555}
+:root{
+  --bg:#f6f4ef;--card:#fff;--ink:#1f2a2e;--mut:#6b777b;--acc:#2f7d6d;--acc2:#e3f1ed;
+  --warn:#c4571f;--warn2:#fbeee8;--ok:#1e7a53;--ok2:#e2f4ec;--line:#e4e1d8;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121719;--card:#1c2427;--ink:#eaf0f1;--mut:#93a1a5;--acc:#5fc2ae;--acc2:#1f3a36;
+    --warn:#f08a54;--warn2:#362218;--ok:#56c293;--ok2:#183629;--line:#2c373b;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121719;--card:#1c2427;--ink:#eaf0f1;--mut:#93a1a5;--acc:#5fc2ae;--acc2:#1f3a36;
+  --warn:#f08a54;--warn2:#362218;--ok:#56c293;--ok2:#183629;--line:#2c373b;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.app{max-width:460px;margin:0 auto;padding:16px 16px 104px}
+h1{font-size:20px;margin:0}
+h2{font-size:13px;margin:22px 0 8px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px}
+.top-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.badge{font-size:11px;font-weight:600;color:var(--acc);background:var(--acc2);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.badge.sync{color:var(--ok);background:var(--ok2)}
+.badge.warn{color:var(--warn);background:var(--warn2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.chip.sm{padding:5px 10px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.hero{display:flex;gap:14px;align-items:center;position:relative}
+.av{font-size:36px;width:68px;height:68px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;overflow:hidden;flex:none;border:2px solid var(--line)}
+.av img{width:100%;height:100%;object-fit:cover}
+.sub{color:var(--mut);font-size:13px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0;padding-bottom:2px}
+.row:first-child{padding-top:2px}
+.row .t{flex:1;min-width:0}
+.row .d{font-size:13px;color:var(--mut)}
+.row .d.u{color:var(--warn);font-weight:600}
+.ok{border:2px solid var(--acc);background:none;color:var(--acc);width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;flex:none}
+.ok.d{background:var(--acc);color:#fff}
+.done .t{text-decoration:line-through;color:var(--mut)}
+.btn{display:block;width:100%;border:0;background:var(--acc);color:#fff;border-radius:12px;padding:13px;font:inherit;font-weight:600;cursor:pointer;margin-top:8px;text-align:center}
+.btn.alt{background:var(--acc2);color:var(--acc)}
+.btn.warn{background:var(--warn2);color:var(--warn)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.ln{stroke:var(--acc);fill:none;stroke-width:3;stroke-linejoin:round}
+.dt{fill:var(--acc)}
+.lb{fill:var(--mut);font-size:10px;text-anchor:middle}
+.vl{fill:var(--ink);font-size:9px;font-weight:600;text-anchor:middle}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tog:last-child{border-bottom:0}
+.sw{width:44px;height:26px;border-radius:99px;background:var(--line);border:0;position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--acc)}.sw.on::after{left:21px}
+.qr{width:108px;height:108px;background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line);flex:none}
+.in{display:block;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:4px 0 12px}
+textarea.in{min-height:72px;resize:vertical}
+.row input[type=date]{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.fq{font:inherit;font-size:12px;margin-top:4px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.lk{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;padding:2px 0;cursor:pointer;text-decoration:underline}
+.lk.del{color:var(--warn);margin-left:8px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
+.tabs div{display:flex;width:100%;max-width:460px}
+.tabs button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:11px;padding:5px 2px;cursor:pointer}
+.tabs button.on{color:var(--acc);font-weight:700}
+.tabs span{display:block;font-size:20px;margin-bottom:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.info-item{padding:8px 0;border-bottom:1px solid var(--line)}
+.info-item:last-child{border-bottom:0;padding-bottom:0}
+.info-item b{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
+.photo-box{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.thumb{width:56px;height:56px;border-radius:10px;object-fit:cover;border:1px solid var(--line);cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:16px;z-index:50}
+.modal img{max-width:100%;max-height:85vh;border-radius:12px}
+.msg-ok{color:var(--ok);background:var(--ok2);padding:8px 12px;border-radius:10px;font-size:13px;margin:8px 0}
+.msg-err{color:var(--warn);background:var(--warn2);padding:8px 12px;border-radius:10px;font-size:13px;margin:8px 0}
+code.sql{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;overflow-x:auto;white-space:pre;margin:8px 0;color:var(--ink);user-select:all}
+
+.breed-box{background:var(--bg);border:1px dashed var(--acc);border-radius:12px;padding:10px 12px;margin:-4px 0 14px}
+.breed-cand{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.breed-cand:last-child{border-bottom:0;padding-bottom:0}
+.breed-score{font-size:11px;font-weight:700;color:var(--acc);background:var(--acc2);padding:2px 8px;border-radius:99px;white-space:nowrap}
+
+
+.vet-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.vet-pill{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;background:var(--acc2);color:var(--acc);text-decoration:none;font-size:13px;font-weight:600;border:0;cursor:pointer}
+.vet-pill.warn{background:var(--warn2);color:var(--warn)}
+.vet-report{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;white-space:pre-line;line-height:1.5;margin:8px 0}
+.rx-card{border-left:4px solid var(--acc);padding-left:10px;margin:8px 0}
+.rx-card.done{border-left-color:var(--mut);opacity:.72}
+
+
+.sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.sig-btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 6px;font:inherit;font-size:12px;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.sig-btn.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:700}
+.sig-btn.warn.on{background:var(--warn2);border-color:var(--warn);color:var(--warn);font-weight:700}
+.sig-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin:2px 4px 2px 0}
+.sig-tag.warn{background:var(--warn2);border-color:var(--warn);color:var(--warn);font-weight:600}
+.poster-preview{width:100%;max-width:340px;display:block;margin:10px auto;border-radius:14px;border:1px solid var(--line);background:#fff}
+.alert-banner{background:var(--warn2);border:1px solid var(--warn);border-radius:14px;padding:12px;margin-bottom:12px}
+
 </style>
 </head>
 <body>
-<h1>🐾 Pattes – test de lancement</h1>
-<p class="ok">✅ Cette page s’affiche : l’APK est bien installé et lit ses fichiers.</p>
-<p>Version du test : <b>v4</b><br><small id="ua"></small></p>
-<button onclick="location.href='app.html'">Ouvrir l’application</button>
-<p><small>Si l’application affiche une erreur, recopiez-la. Pour revenir à cette page, utilisez le geste ou le bouton « retour » d’Android.</small></p>
-<script>document.getElementById("ua").textContent=(navigator.userAgent.match(/Chrome\/[\d.]+/)||["moteur inconnu"])[0]</script>
+<div class="app" id="app"><div class="card"><b>Chargement de Pattes…</b><div class="sub">Si ce message reste affiché, le script ne s’est pas lancé.</div></div></div>
+<nav class="tabs"><div id="tabs"></div></nav>
+<script>
+// Clés Supabase (optionnelles ici si saisies dans "Mon espace", ou pré-injectables)
+var SB_CFG_KEY = "pattes-sb-cfg-v1";
+var DEFAULT_SB = { url: "", anonKey: "" };
+
+var DEFAULT_P = {
+  milo: {
+    n: "Milo",
+    e: "🐱",
+    spType: "Chat",
+    breed: "Européen",
+    birth: "2022-05-14",
+    sex: "Mâle stérilisé",
+    photo: "",
+    kg: [4.1, 4.2, 4.4, 4.5, 4.6],
+    mo: ["Août", "Sept.", "Oct.", "Nov.", "Déc."],
+    chip: "250 268 500 123 214",
+    rem: [
+      ["Vaccin annuel (typhus, coryza)", "", 0, "2027-01-14", "m12"],
+      ["Anti-puces", "", 0, "2027-01-05", "m1"],
+      ["Vermifuge", "", 0, "2027-02-02", "m3"]
+    ],
+    log: [
+      ["⚖️", "Pesée", "1 déc. 2026", "4,6 kg", 101, ""],
+      ["🐛", "Vermifuge", "2 oct. 2026", "Milbemax · Dr Martin", 102, ""],
+      ["💉", "Vaccin", "14 janv. 2026", "Typhus / Coryza · Dr Martin", 103, ""]
+    ],
+    vet: "Dr Martin",
+    vetPhone: "04 42 08 12 34",
+    vetClinic: "Clinique Vétérinaire du Port",
+    food: "2 repas par jour, 55 g de croquettes stérilisées",
+    meds: "Aucun traitement en cours",
+    allergies: "Aucune allergie connue",
+    note: "Craintif avec les inconnus, laisser la porte du salon ouverte.",
+    vetEmail: "contact@clinique-port-vet.fr",
+    vetAddr: "12 Quai Général de Gaulle, La Ciotat",
+    vetAppts: [
+      { id: 201, date: "2027-01-14", time: "10:30", reason: "Rappel vaccinal annuel + bilan", vet: "Dr Martin", notes: "Apporter le carnet et peser à jeun", done: false }
+    ],
+    vetRx: [
+      { id: 301, name: "Milbemax Chat", dose: "1 comprimé", freq: "Tous les 3 mois", until: "2027-02-02", note: "À donner au cours du repas", active: true }
+    ],
+    vetNotes: [
+      { id: 401, date: "2026-10-02", vet: "Dr Martin", summary: "Bilan général satisfaisant. Poids stable à 4,5 kg. Dentition propre, renouvellement antiparasitaire." }
+    ],
+    signals: [
+      { id: 501, date: "2026-12-12", mood: "normal", tags: ["Appétit OK", "Joueur"], note: "Très actif en fin de journée, bon appétit." }
+    ],
+    alertInfo: {
+      city: "La Ciotat",
+      sector: "Quartier Vieux-Port / Avenue de la Gare",
+      lastSeenDate: "",
+      lastSeenTime: "",
+      contactPhone: "",
+      distinctive: "Collier vert, très sociable mais craintif face aux bruits forts",
+      reward: false
+    }
+  }
+};
+
+var P = {};
+var sbClient = null;
+var sbUser = null;
+var sbCfg = { url: "", anonKey: "" };
+var syncStatus = "local"; // "local" | "syncing" | "synced" | "error"
+var syncMsg = "";
+var authMode = "login"; // "login" | "register"
+var authNotice = "";
+var authError = "";
+var syncTimer = null;
+var isPulling = false;
+
+var s = {
+  tab: "home",
+  pet: "milo",
+  done: {},
+  sh: { med: 1, food: 1, vet: 1, chip: 0, allergies: 1 },
+  link: 0,
+  fm: { photo: 1, name: 1, msg: 1 },
+  fs: 0,
+  ed: -1,
+  addRemOpen: false,
+  addLogOpen: false,
+  tempPhoto: "",
+  tempDocPhoto: "",
+  modalImg: "",
+  breedMatches: [],
+  breedStatus: "",
+  breedAnalyzing: false,
+  vetSub: "summary",
+  addApptOpen: false,
+  addRxOpen: false,
+  addVetNoteOpen: false,
+  vetCopied: false,
+  addSigOpen: false,
+  sigMood: "normal",
+  sigSelected: [],
+  alertPosterUrl: "",
+  alertCopied: false,
+  shareSub: "sitter"
+};
+
+var $ = function(i) { return document.getElementById(i); };
+
+function esc(t) {
+  return String(t || "").replace(/[&<>"]/g, function(c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+
+function ymd(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function iso() { return ymd(new Date()); }
+function dl() { return new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); }
+function lf() { return new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
+
+function age(b) {
+  if (!b) return "";
+  var d = new Date(b), n = new Date();
+  var m = (n.getFullYear() - d.getFullYear()) * 12 + n.getMonth() - d.getMonth() - (n.getDate() < d.getDate() ? 1 : 0);
+  if (m < 0) return "";
+  if (m < 1) return "moins d'1 mois";
+  return m < 24 ? m + " mois" : Math.floor(m / 12) + " ans";
+}
+
+function speciesLabel(p) {
+  var parts = [p.spType || "Animal"];
+  if (p.breed) parts.push(p.breed);
+  var a = age(p.birth);
+  if (a) parts.push(a);
+  return parts.join(" · ");
+}
+
+function avatarHtml(p, sizePx, fontPx) {
+  var st = sizePx ? 'style="width:' + sizePx + 'px;height:' + sizePx + 'px;font-size:' + fontPx + 'px;margin:0 auto 8px"' : '';
+  if (p.photo) {
+    return '<div class="av" ' + st + '><img src="' + p.photo + '" alt="' + esc(p.n) + '"></div>';
+  }
+  return '<div class="av" ' + st + '>' + (p.e || "🐾") + '</div>';
+}
+
+function compressImage(file, maxW, quality, cb) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var w = img.width, h = img.height;
+      if (w > maxW) {
+        h = Math.round(h * (maxW / w));
+        w = maxW;
+      }
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      cb(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// --- SUPABASE : INITIALISATION, AUTH & SYNCHRONISATION ---
+function loadSbCfg() {
+  sbCfg = { url: DEFAULT_SB.url, anonKey: DEFAULT_SB.anonKey };
+  try {
+    var raw = localStorage.getItem(SB_CFG_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed.url) sbCfg.url = parsed.url.trim();
+      if (parsed.anonKey) sbCfg.anonKey = parsed.anonKey.trim();
+    }
+  } catch (e) {}
+}
+
+function saveSbCfg() {
+  try {
+    localStorage.setItem(SB_CFG_KEY, JSON.stringify(sbCfg));
+  } catch (e) {}
+}
+
+function cleanSupabaseUrl(raw) {
+  var u = (raw || "").trim();
+  if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u.replace(/\/+$/, "");
+}
+
+async function initSupabase() {
+  loadSbCfg();
+  sbCfg.url = cleanSupabaseUrl(sbCfg.url);
+  if (!sbCfg.url || !sbCfg.anonKey || !window.supabase) {
+    sbClient = null;
+    sbUser = null;
+    syncStatus = "local";
+    return;
+  }
+  try {
+    sbClient = window.supabase.createClient(sbCfg.url, sbCfg.anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    var res = await sbClient.auth.getSession();
+    sbUser = (res && res.data && res.data.session && res.data.session.user) ? res.data.session.user : null;
+    if (sbUser) {
+      await pullFromCloud(true);
+    }
+    sbClient.auth.onAuthStateChange(async function(event, session) {
+      var nextUser = (session && session.user) ? session.user : null;
+      var changed = (nextUser && nextUser.id) !== (sbUser && sbUser.id);
+      sbUser = nextUser;
+      if (sbUser && (event === "SIGNED_IN" || (changed && event === "INITIAL_SESSION"))) {
+        await pullFromCloud(true);
+      } else if (!sbUser) {
+        syncStatus = "local";
+        syncMsg = "";
+      }
+      render();
+    });
+  } catch (e) {
+    syncStatus = "error";
+    syncMsg = "Erreur d'initialisation Supabase";
+  }
+}
+
+function getPayloadSnapshot() {
+  return {
+    pet: s.pet,
+    done: s.done,
+    sh: s.sh,
+    fm: s.fm,
+    P: P,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function scheduleCloudPush() {
+  if (!sbClient || !sbUser || isPulling) return;
+  syncStatus = "syncing";
+  updateTopBadge();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(function() {
+    pushToCloud();
+  }, 500);
+}
+
+async function pushToCloud() {
+  if (!sbClient || !sbUser) return;
+  syncStatus = "syncing";
+  updateTopBadge();
+  try {
+    var payload = getPayloadSnapshot();
+    var { error } = await sbClient
+      .from("pattes_workspaces")
+      .upsert({
+        user_id: sbUser.id,
+        data: payload,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" });
+
+    if (error) throw error;
+    syncStatus = "synced";
+    syncMsg = "Synchronisé à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  } catch (e) {
+    syncStatus = "error";
+    syncMsg = e.message || "Erreur de sauvegarde cloud";
+  }
+  updateTopBadge();
+}
+
+async function pullFromCloud(pushIfEmpty) {
+  if (!sbClient || !sbUser) return;
+  isPulling = true;
+  syncStatus = "syncing";
+  updateTopBadge();
+  try {
+    var { data, error } = await sbClient
+      .from("pattes_workspaces")
+      .select("data, updated_at")
+      .eq("user_id", sbUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (data && data.data && data.data.P) {
+      var d = data.data;
+      P = d.P;
+      s.pet = P[d.pet] ? d.pet : (Object.keys(P)[0] || "");
+      s.done = d.done || {};
+      s.sh = Object.assign(s.sh, d.sh || {});
+      s.fm = Object.assign(s.fm, d.fm || {});
+      saveLocalOnly();
+      syncStatus = "synced";
+      syncMsg = "Données chargées depuis le compte";
+    } else if (pushIfEmpty) {
+      isPulling = false;
+      await pushToCloud();
+    } else {
+      syncStatus = "synced";
+      syncMsg = "Espace prêt sur le cloud";
+    }
+  } catch (e) {
+    syncStatus = "error";
+    syncMsg = e.message || "Impossible de lire le cloud";
+  } finally {
+    isPulling = false;
+  }
+  updateTopBadge();
+  render();
+}
+
+async function handleAuthSubmit(mode) {
+  authError = "";
+  authNotice = "";
+  var email = ($("auth_email") ? $("auth_email").value.trim() : "");
+  var password = ($("auth_pass") ? $("auth_pass").value : "");
+  var urlVal = cleanSupabaseUrl($("sb_url") ? $("sb_url").value : sbCfg.url);
+  var keyVal = ($("sb_key") ? $("sb_key").value.trim() : sbCfg.anonKey);
+
+  if (urlVal && keyVal && (urlVal !== sbCfg.url || keyVal !== sbCfg.anonKey || !sbClient)) {
+    sbCfg.url = urlVal;
+    sbCfg.anonKey = keyVal;
+    saveSbCfg();
+    await initSupabase();
+  }
+
+  if (!sbClient) {
+    authError = "Renseignez l'URL du projet et la clé anon publique Supabase.";
+    render();
+    return;
+  }
+  if (!email || !password) {
+    authError = "Indiquez votre adresse e-mail et votre mot de passe.";
+    render();
+    return;
+  }
+
+  try {
+    if (mode === "register") {
+      var resUp = await sbClient.auth.signUp({ email: email, password: password });
+      if (resUp.error) throw resUp.error;
+      if (resUp.data && resUp.data.session) {
+        sbUser = resUp.data.user;
+        await pullFromCloud(true);
+        authNotice = "Compte créé et connecté !";
+      } else {
+        authNotice = "Compte créé. Vérifiez votre boîte mail (ou désactivez la confirmation e-mail dans Supabase Auth pour un accès immédiat).";
+      }
+    } else {
+      var resIn = await sbClient.auth.signInWithPassword({ email: email, password: password });
+      if (resIn.error) throw resIn.error;
+      sbUser = resIn.data.user;
+      await pullFromCloud(true);
+      authNotice = "Connecté avec succès.";
+    }
+  } catch (e) {
+    authError = e.message || "Erreur d'authentification.";
+  }
+  render();
+}
+
+async function handleSignOut() {
+  if (!sbClient) return;
+  await sbClient.auth.signOut();
+  sbUser = null;
+  syncStatus = "local";
+  syncMsg = "";
+  authNotice = "Déconnecté. Vos données restent disponibles en local sur cet appareil.";
+  render();
+}
+
+async function saveSupabaseConfigOnly() {
+  authError = "";
+  authNotice = "";
+  sbCfg.url = cleanSupabaseUrl($("sb_url") ? $("sb_url").value : "");
+  sbCfg.anonKey = ($("sb_key") ? $("sb_key").value.trim() : "");
+  saveSbCfg();
+  await initSupabase();
+  if (sbClient) {
+    authNotice = "Configuration Supabase enregistrée.";
+  } else {
+    authError = "URL ou clé anon manquante.";
+  }
+  render();
+}
+
+function copySqlSnippet(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      authNotice = "Script SQL copié dans le presse-papiers.";
+      render();
+    }).catch(function() {});
+  }
+}
+
+
+// Analyse d'image locale (palette, contraste, proportions, luminosité) pour proposer des races probables
+// sans clé payante ni serveur obligatoire, avec possibilité de brancher une API perso si souhaité.
+var BREED_CATALOG = {
+  "Chat": [
+    { name: "Européen (Tabby / Tigré)", traits: ["warm", "mediumContrast", "balanced"], hint: "Robe tigrée ou bicolore fréquente, morphologie équilibrée" },
+    { name: "Chartreux / Bleu russe", traits: ["cool", "lowContrast", "smooth"], hint: "Pelage gris-bleu uniforme, regard expressif" },
+    { name: "Siamois / Sacré de Birmanie", traits: ["light", "highContrast", "pointed"], hint: "Robe claire avec extrémités plus foncées" },
+    { name: "Maine Coon / Persan", traits: ["dense", "mediumContrast", "fluffy"], hint: "Fourrure dense ou mi-longue, silhouette imposante" },
+    { name: "Noir / Bombay", traits: ["dark", "lowContrast", "smooth"], hint: "Robe sombre dominante" }
+  ],
+  "Chien": [
+    { name: "Labrador / Golden Retriever", traits: ["warm", "mediumContrast", "balanced"], hint: "Robe sable, dorée ou chocolat, expression douce" },
+    { name: "Berger australien / Border collie", traits: ["highContrast", "dense", "patchy"], hint: "Contraste marqué ou marquage bicolore/merle" },
+    { name: "Jack Russell / Terrier", traits: ["light", "highContrast", "active"], hint: "Dominante claire avec taches marquées" },
+    { name: "Bouledogue français / Carlin", traits: ["warm", "compact", "smooth"], hint: "Silhouette compacte, poil ras" },
+    { name: "Croisé / Berger", traits: ["mediumContrast", "balanced", "active"], hint: "Traits variés selon les origines" }
+  ],
+  "Lapin": [
+    { name: "Lapin bélier", traits: ["warm", "compact", "fluffy"], hint: "Oreilles tombantes et face arrondie" },
+    { name: "Lapin nain / tête de lion", traits: ["fluffy", "mediumContrast", "compact"], hint: "Format compact ou collerette de poils" },
+    { name: "Papillon / Blanc de Hotot", traits: ["light", "highContrast", "patchy"], hint: "Robe claire avec marques contrastées" }
+  ],
+  "Oiseau": [
+    { name: "Perruche / Inséparable", traits: ["highContrast", "warm", "active"], hint: "Plumage coloré et vif" },
+    { name: "Canari / Diamant mandarin", traits: ["warm", "light", "compact"], hint: "Petit gabarit et teintes lumineuses" },
+    { name: "Cockatiel / Calopsitte", traits: ["mediumContrast", "light", "balanced"], hint: "Silhouette fine et huppe caractéristique" }
+  ],
+  "Autre": [
+    { name: "Cobaye (Cochon d'Inde)", traits: ["warm", "compact", "patchy"], hint: "Corps trapu et pelage souvent bicolore ou à rosettes" },
+    { name: "Furet / Rongeur", traits: ["mediumContrast", "active", "balanced"], hint: "Silhouette allongée et vive" }
+  ]
+};
+
+function analyzePhotoFeatures(dataUrl) {
+  return new Promise(function(resolve) {
+    var img = new Image();
+    img.onload = function() {
+      var size = 64;
+      var canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, size, size);
+      var data = ctx.getImageData(0, 0, size, size).data;
+
+      var sumL = 0, sumWarm = 0, sumCool = 0, sumSat = 0, edgeSum = 0;
+      var lumGrid = new Float32Array(size * size);
+
+      for (var i = 0; i < data.length; i += 4) {
+        var r = data[i], g = data[i + 1], b = data[i + 2];
+        var lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        lumGrid[i >> 2] = lum;
+        sumL += lum;
+        if (r > b + 14 && r >= g - 10) sumWarm++;
+        if (b > r + 10) sumCool++;
+        var maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        if (maxC > 0) sumSat += (maxC - minC) / maxC;
+      }
+
+      for (var y = 0; y < size - 1; y++) {
+        for (var x = 0; x < size - 1; x++) {
+          var idx = y * size + x;
+          edgeSum += Math.abs(lumGrid[idx] - lumGrid[idx + 1]) + Math.abs(lumGrid[idx] - lumGrid[idx + size]);
+        }
+      }
+
+      var px = size * size;
+      var avgL = sumL / px;
+      var warmRatio = sumWarm / px;
+      var coolRatio = sumCool / px;
+      var avgSat = sumSat / px;
+      var edgeAvg = edgeSum / (px * 2);
+
+      var tags = [];
+      if (avgL < 85) tags.push("dark");
+      else if (avgL > 165) tags.push("light");
+      else tags.push("balanced");
+
+      if (warmRatio > 0.32) tags.push("warm");
+      if (coolRatio > 0.16) tags.push("cool");
+      if (edgeAvg > 22) tags.push("highContrast", "fluffy", "patchy");
+      else if (edgeAvg < 11) tags.push("lowContrast", "smooth");
+      else tags.push("mediumContrast", "compact", "dense", "active", "pointed");
+
+      resolve({ tags: tags, avgL: Math.round(avgL), edgeAvg: Math.round(edgeAvg) });
+    };
+    img.onerror = function() {
+      resolve({ tags: ["balanced", "mediumContrast"], avgL: 128, edgeAvg: 15 });
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function detectBreedFromPhoto(dataUrl, species) {
+  if (!dataUrl) return;
+  s.breedAnalyzing = true;
+  s.breedStatus = "Analyse de la photo en cours...";
+  render();
+
+  var feat = await analyzePhotoFeatures(dataUrl);
+  var pool = BREED_CATALOG[species] || BREED_CATALOG["Autre"];
+
+  var scored = pool.map(function(item, idx) {
+    var score = 52;
+    item.traits.forEach(function(tr) {
+      if (feat.tags.indexOf(tr) !== -1) score += 11;
+    });
+    score += Math.max(0, 8 - idx * 2);
+    score = Math.min(91, Math.max(48, score));
+    return {
+      name: item.name,
+      hint: item.hint,
+      confidence: score
+    };
+  });
+
+  scored.sort(function(a, b) { return b.confidence - a.confidence; });
+  s.breedMatches = scored.slice(0, 3);
+  s.breedAnalyzing = false;
+  s.breedStatus = "Suggestions basées sur l'image (luminosité " + feat.avgL + "/255, texture " + feat.edgeAvg + ") — à confirmer";
+  render();
+}
+
+function applyBreedSuggestion(breedName) {
+  var inp = $("abreed");
+  if (inp) {
+    inp.value = breedName;
+  }
+  if (s.f) s.f.breed = breedName;
+  s.breedStatus = "Race renseignée : " + breedName;
+  render();
+}
+
+
+
+// --- SIGNAUX FAIBLES & CONFORT AU QUOTIDIEN ---
+var SIGNAL_PRESETS = [
+  { label: "Appétit OK", warn: false },
+  { label: "Baisse d'appétit", warn: true },
+  { label: "Soif accrue", warn: true },
+  { label: "Énergie / Joueur", warn: false },
+  { label: "Apathie / Fatigue", warn: true },
+  { label: "Digestion sensible", warn: true },
+  { label: "Boiterie / Raideur", warn: true },
+  { label: "Démangeaisons", warn: true },
+  { label: "Stress / Anxiété", warn: true }
+];
+
+function ensureSignalArray(p) {
+  if (!Array.isArray(p.signals)) p.signals = [];
+}
+
+function toggleSignalTag(lbl) {
+  var idx = s.sigSelected.indexOf(lbl);
+  if (idx === -1) s.sigSelected.push(lbl);
+  else s.sigSelected.splice(idx, 1);
+  render();
+}
+
+function saveDailySignal() {
+  var p = P[s.pet];
+  ensureSignalArray(p);
+  var date = $("sig_date") ? $("sig_date").value : iso();
+  var note = $("sig_note") ? $("sig_note").value.trim() : "";
+  var tags = s.sigSelected.slice();
+  if (!tags.length && !note) return;
+
+  p.signals.unshift({
+    id: Date.now(),
+    date: date || iso(),
+    mood: s.sigMood || "normal",
+    tags: tags,
+    note: note
+  });
+  s.addSigOpen = false;
+  s.sigSelected = [];
+  s.sigMood = "normal";
+  render();
+}
+
+function delDailySignal(id) {
+  var p = P[s.pet];
+  ensureSignalArray(p);
+  p.signals = p.signals.filter(function(x) { return x.id !== id; });
+  render();
+}
+
+function renderSignalsCard(p) {
+  ensureSignalArray(p);
+  var warnLabels = SIGNAL_PRESETS.filter(function(x) { return x.warn; }).map(function(x) { return x.label; });
+
+  var formHtml = s.addSigOpen
+    ? '<div class="card" style="background:var(--bg)">' +
+      '<b>Observer un signal ou l’état du jour</b>' +
+      '<div class="grid2" style="margin-top:6px">' +
+      '<div><label class="sub">Date</label><input class="in" id="sig_date" type="date" value="' + iso() + '"></div>' +
+      '<div><label class="sub">État général</label><select class="in" onchange="s.sigMood=this.value">' +
+      '<option value="normal"' + (s.sigMood === "normal" ? " selected" : "") + '>🟢 Habituel / Confortable</option>' +
+      '<option value="watch"' + (s.sigMood === "watch" ? " selected" : "") + '>🟠 À surveiller</option>' +
+      '<option value="alert"' + (s.sigMood === "alert" ? " selected" : "") + '>🔴 Inhabituel / Vétérinaire</option>' +
+      '</select></div>' +
+      '</div>' +
+      '<div class="sub">Indicateurs rapides (plusieurs choix possibles) :</div>' +
+      '<div class="sig-grid">' +
+      SIGNAL_PRESETS.map(function(pr) {
+        var active = s.sigSelected.indexOf(pr.label) !== -1;
+        return '<button type="button" class="sig-btn' + (pr.warn ? ' warn' : '') + (active ? ' on' : '') + '" onclick="toggleSignalTag(decodeURIComponent(\'' + encodeURIComponent(pr.label) + '\'))">' +
+          '<span>' + (pr.warn ? '⚠️' : '✨') + '</span><span>' + esc(pr.label) + '</span></button>';
+      }).join("") +
+      '</div>' +
+      '<label class="sub">Précision (contexte, alimentation, météo, durée...)</label>' +
+      '<input class="in" id="sig_note" type="text" placeholder="Ex : A boudé sa gamelle ce matin, orage cette nuit...">' +
+      '<div class="grid2"><button class="btn alt" onclick="s.addSigOpen=false;s.sigSelected=[];render()">Annuler</button><button class="btn" onclick="saveDailySignal()">Enregistrer</button></div>' +
+      '</div>'
+    : '<button class="btn alt" onclick="s.addSigOpen=true;s.sigSelected=[];s.sigMood=\"normal\";render()">＋ Noter un signal ou l’état du jour</button>';
+
+  var listHtml = p.signals.length
+    ? p.signals.slice(0, 5).map(function(sig) {
+        var moodIcon = sig.mood === "alert" ? "🔴" : sig.mood === "watch" ? "🟠" : "🟢";
+        var tagsHtml = (sig.tags || []).map(function(t) {
+          var isW = warnLabels.indexOf(t) !== -1;
+          return '<span class="sig-tag' + (isW ? ' warn' : '') + '">' + esc(t) + '</span>';
+        }).join("");
+        return '<div class="row">' +
+          '<div style="font-size:18px">' + moodIcon + '</div>' +
+          '<div class="t"><div class="sub"><b>' + esc(sig.date) + '</b></div>' +
+          (tagsHtml ? '<div style="margin:3px 0">' + tagsHtml + '</div>' : '') +
+          (sig.note ? '<div class="d" style="color:var(--ink)">' + esc(sig.note) + '</div>' : '') +
+          '</div>' +
+          '<button class="lk del" onclick="delDailySignal(' + sig.id + ')">Suppr.</button>' +
+          '</div>';
+      }).join("")
+    : '<div class="sub">Aucune observation enregistrée. Notez ici les petits changements (appétit, énergie, anxiété, boiterie) pour préparer vos visites vétérinaires.</div>';
+
+  return '<h2>Signaux faibles & confort au quotidien</h2>' +
+    '<div class="card">' + listHtml + formHtml + '</div>';
+}
+
+// --- SYSTÈME D'ALERTE RÉSEAUX SOCIAUX (TYPE PET ALERT) ---
+function ensureAlertInfo(p) {
+  if (!p.alertInfo || typeof p.alertInfo !== "object") {
+    p.alertInfo = { city: "", sector: "", lastSeenDate: iso(), lastSeenTime: "", contactPhone: "", distinctive: "", reward: false };
+  }
+}
+
+function updateAlertField(field, val) {
+  var p = P[s.pet];
+  ensureAlertInfo(p);
+  p.alertInfo[field] = val;
+  save();
+}
+
+function buildSocialAlertText(p) {
+  ensureAlertInfo(p);
+  var a = p.alertInfo;
+  var city = (a.city || "SECTEUR À PRÉCISER").toUpperCase();
+  var sp = (p.spType || "ANIMAL").toUpperCase();
+  var lines = [
+    "🚨 ALERTE ANIMAL PERDU — " + city + " 🚨",
+    "",
+    "🐾 " + p.n.toUpperCase() + " (" + sp + (p.breed ? " · " + p.breed : "") + (p.sex ? " · " + p.sex : "") + ")",
+    "📍 Vu pour la dernière fois : " + (a.sector || a.city || "Non précisé") + (a.lastSeenDate ? " le " + a.lastSeenDate : "") + (a.lastSeenTime ? " vers " + a.lastSeenTime : ""),
+    "🔎 Signes particuliers : " + (a.distinctive || p.note || "Voir photo"),
+    "💉 Identification : " + (p.chip && p.chip !== "non renseignée" ? "Oui (pucé/tatoué)" : "Non précisée")
+  ];
+  if (a.contactPhone) {
+    lines.push("📞 Contact direct propriétaire : " + a.contactPhone);
+  } else if (p.vetPhone) {
+    lines.push("🏥 Cabinet vétérinaire référent : " + (p.vetClinic || p.vet || "") + " (" + p.vetPhone + ")");
+  }
+  if (a.reward) {
+    lines.push("🙏 Récompense promise à la personne qui le mettra en sécurité.");
+  }
+  lines.push("");
+  lines.push("Merci de partager massivement autour de " + (a.city || "vous") + " !");
+  var cityTag = (a.city || "").replace(/[^a-zA-Z0-9À-ÿ]/g, "");
+  lines.push("#AnimalPerdu #PetAlert" + (cityTag ? " #" + cityTag : "") + " #" + (p.spType || "Animal") + "Perdu");
+  return lines.join("\n");
+}
+
+function generateAlertPoster(p) {
+  ensureAlertInfo(p);
+  var a = p.alertInfo;
+  var canvas = document.createElement("canvas");
+  canvas.width = 900;
+  canvas.height = 1120;
+  var ctx = canvas.getContext("2d");
+
+  // Fond blanc propre
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 900, 1120);
+
+  // Bandeau rouge supérieur
+  ctx.fillStyle = "#c82333";
+  ctx.fillRect(0, 0, 900, 145);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.font = "bold 46px system-ui, -apple-system, sans-serif";
+  ctx.fillText("🚨 ANIMAL PERDU 🚨", 450, 68);
+  ctx.font = "bold 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText((a.city || "MERCI DE PARTAGER").toUpperCase(), 450, 118);
+
+  function drawContentAndFooter() {
+    // Nom & race
+    ctx.fillStyle = "#1f2a2e";
+    ctx.textAlign = "center";
+    ctx.font = "bold 52px system-ui, -apple-system, sans-serif";
+    ctx.fillText(p.n.toUpperCase(), 450, 625);
+
+    ctx.fillStyle = "#4c5a5e";
+    ctx.font = "28px system-ui, -apple-system, sans-serif";
+    ctx.fillText(speciesLabel(p) + (p.sex ? " · " + p.sex : ""), 450, 668);
+
+    // Encadré détails
+    ctx.fillStyle = "#f6f4ef";
+    ctx.fillRect(55, 700, 790, 245);
+    ctx.strokeStyle = "#d8d3c8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(55, 700, 790, 245);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1f2a2e";
+    ctx.font = "bold 25px system-ui, -apple-system, sans-serif";
+    var lieu = "📍 Secteur : " + (a.sector || a.city || "À préciser");
+    ctx.fillText(lieu.slice(0, 52), 80, 748);
+
+    var quand = "🕒 Date : " + (a.lastSeenDate || iso()) + (a.lastSeenTime ? " à " + a.lastSeenTime : "");
+    ctx.fillText(quand.slice(0, 52), 80, 795);
+
+    ctx.font = "24px system-ui, -apple-system, sans-serif";
+    var signe = "🔎 " + (a.distinctive || p.note || "Signes particuliers non précisés");
+    ctx.fillText(signe.slice(0, 56), 80, 845);
+    if (signe.length > 56) {
+      ctx.fillText(signe.slice(56, 112), 112, 878);
+    }
+
+    var idTxt = "💉 Identification : " + (p.chip && p.chip !== "non renseignée" ? "Animal identifié (puce)" : "Non renseignée");
+    ctx.fillText(idTxt, 80, 922);
+
+    // Bandeau contact bas
+    ctx.fillStyle = "#1f2a2e";
+    ctx.fillRect(0, 975, 900, 145);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.font = "bold 26px system-ui, -apple-system, sans-serif";
+    ctx.fillText("SI VOUS L'APERCEVEZ, MERCI DE CONTACTER :", 450, 1025);
+    ctx.fillStyle = "#ffd166";
+    ctx.font = "bold 42px system-ui, -apple-system, sans-serif";
+    var contactLine = a.contactPhone || (p.vetPhone ? "Véto : " + p.vetPhone : "Via l'application Pattes");
+    ctx.fillText(contactLine, 450, 1082);
+
+    s.alertPosterUrl = canvas.toDataURL("image/png");
+    render();
+  }
+
+  // Cadre photo central
+  ctx.fillStyle = "#f0ede6";
+  ctx.fillRect(250, 175, 400, 380);
+  ctx.strokeStyle = "#c82333";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(250, 175, 400, 380);
+
+  if (p.photo) {
+    var img = new Image();
+    img.onload = function() {
+      var scale = Math.max(400 / img.width, 380 / img.height);
+      var w = img.width * scale;
+      var h = img.height * scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(250, 175, 400, 380);
+      ctx.clip();
+      ctx.drawImage(img, 250 + (400 - w) / 2, 175 + (380 - h) / 2, w, h);
+      ctx.restore();
+      drawContentAndFooter();
+    };
+    img.onerror = function() { drawContentAndFooter(); };
+    img.src = p.photo;
+  } else {
+    ctx.font = "150px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(p.e || "🐾", 450, 415);
+    drawContentAndFooter();
+  }
+}
+
+function copySocialAlert(p) {
+  var txt = buildSocialAlertText(p);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function() {
+      s.alertCopied = true;
+      render();
+      setTimeout(function() { s.alertCopied = false; render(); }, 2500);
+    }).catch(function() {});
+  }
+}
+
+async function shareSocialAlertNative(p) {
+  var txt = buildSocialAlertText(p);
+  if (!s.alertPosterUrl) {
+    generateAlertPoster(p);
+  }
+  try {
+    if (navigator.share) {
+      var shareData = { title: "🚨 Alerte disparition : " + p.n, text: txt };
+      if (s.alertPosterUrl && navigator.canShare) {
+        var res = await fetch(s.alertPosterUrl);
+        var blob = await res.blob();
+        var file = new File([blob], "alerte-" + p.n.toLowerCase().replace(/[^a-z0-9]/g, "-") + ".png", { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          shareData.files = [file];
+        }
+      }
+      await navigator.share(shareData);
+      return;
+    }
+  } catch (e) {}
+  copySocialAlert(p);
+}
+
+function downloadAlertPoster(p) {
+  if (!s.alertPosterUrl) return;
+  var a = document.createElement("a");
+  a.href = s.alertPosterUrl;
+  a.download = "alerte-pet-alert-" + p.n.toLowerCase().replace(/[^a-z0-9]/g, "-") + ".png";
+  a.click();
+}
+
+// --- INTERFACE & SUIVI VÉTÉRINAIRE ---
+function ensureVetArrays(p) {
+  if (!Array.isArray(p.vetAppts)) p.vetAppts = [];
+  if (!Array.isArray(p.vetRx)) p.vetRx = [];
+  if (!Array.isArray(p.vetNotes)) p.vetNotes = [];
+}
+
+function buildVetDossierText(p) {
+  ensureVetArrays(p);
+  var lines = [
+    "🩺 DOSSIER DE SUIVI VÉTÉRINAIRE — " + p.n.toUpperCase(),
+    "Espèce / Race : " + speciesLabel(p) + (p.sex ? " · " + p.sex : ""),
+    "Identification (puce) : " + (p.chip || "Non renseignée"),
+    "Dernier poids : " + (p.kg && p.kg.length ? String(p.kg[p.kg.length - 1]).replace(".", ",") + " kg (" + p.mo[p.mo.length - 1] + ")" : "Non renseigné"),
+    "Allergies / Sensibilités : " + (p.allergies || "Aucune connue"),
+    "Alimentation : " + (p.food || "Non renseignée"),
+    "Traitements de fond : " + (p.meds || "Aucun")
+  ];
+
+  var activeRx = p.vetRx.filter(function(r) { return r.active; });
+  if (activeRx.length) {
+    lines.push("\n💊 ORDONNANCES / TRAITEMENTS EN COURS :");
+    activeRx.forEach(function(r) {
+      lines.push("• " + r.name + " — " + r.dose + " (" + r.freq + (r.until ? ", jusqu'au " + r.until : "") + ")" + (r.note ? " [" + r.note + "]" : ""));
+    });
+  }
+
+  ensureSignalArray(p);
+  if (p.signals.length) {
+    lines.push("\n🔍 OBSERVATIONS & SIGNAUX AU QUOTIDIEN :");
+    p.signals.slice(0, 4).forEach(function(sg) {
+      var st = sg.mood === "alert" ? "[Inhabituel]" : sg.mood === "watch" ? "[À surveiller]" : "[Habituel]";
+      lines.push("• " + sg.date + " " + st + " " + (sg.tags && sg.tags.length ? sg.tags.join(", ") : "") + (sg.note ? " — " + sg.note : ""));
+    });
+  }
+
+  if (p.vetNotes.length) {
+    lines.push("\n📋 DERNIERS COMPTES-RENDUS :");
+    p.vetNotes.slice(0, 3).forEach(function(n) {
+      lines.push("• " + n.date + (n.vet ? " (" + n.vet + ")" : "") + " : " + n.summary);
+    });
+  }
+
+  if (p.log && p.log.length) {
+    lines.push("\n💉 HISTORIQUE RÉCENT (CARNET) :");
+    p.log.slice(0, 5).forEach(function(l) {
+      lines.push("• " + l[2] + " — " + l[1] + " (" + l[3] + ")");
+    });
+  }
+
+  if (p.note) {
+    lines.push("\n⚠️ COMPORTEMENT / REMARQUES : " + p.note);
+  }
+  return lines.join("\n");
+}
+
+function copyVetDossier(p) {
+  var txt = buildVetDossierText(p);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function() {
+      s.vetCopied = true;
+      render();
+      setTimeout(function() { s.vetCopied = false; render(); }, 2500);
+    }).catch(function() {});
+  }
+}
+
+function shareVetDossier(p) {
+  var txt = buildVetDossierText(p);
+  if (navigator.share) {
+    navigator.share({ title: "Dossier vétérinaire — " + p.n, text: txt }).catch(function() {});
+  } else {
+    copyVetDossier(p);
+  }
+}
+
+function emailVetDossier(p) {
+  var subj = encodeURIComponent("Suivi vétérinaire — " + p.n + " (" + (p.spType || "Animal") + ")");
+  var body = encodeURIComponent(buildVetDossierText(p));
+  var to = encodeURIComponent(p.vetEmail || "");
+  window.location.href = "mailto:" + to + "?subject=" + subj + "&body=" + body;
+}
+
+function saveVetAppt() {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  var date = $("va_date").value;
+  var time = $("va_time").value;
+  var reason = $("va_reason").value.trim();
+  var vet = $("va_vet").value.trim() || p.vet || "";
+  var notes = $("va_notes").value.trim();
+  if (!date || !reason) return;
+  p.vetAppts.unshift({
+    id: Date.now(),
+    date: date,
+    time: time,
+    reason: reason,
+    vet: vet,
+    notes: notes,
+    done: false
+  });
+  // Créer aussi un rappel automatique sur l'accueil
+  var urgent = ((new Date(date) - new Date(iso())) / 864e5 <= 7) ? 1 : 0;
+  p.rem.unshift(["RDV Véto : " + reason + (time ? " (" + time + ")" : ""), "", urgent, date, ""]);
+  s.addApptOpen = false;
+  render();
+}
+
+function toggleVetAppt(id) {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  p.vetAppts.forEach(function(a) {
+    if (a.id === id) {
+      a.done = !a.done;
+      if (a.done) {
+        p.log.unshift(["🩺", "Consultation : " + a.reason, lf(), (a.vet ? a.vet + " · " : "") + (a.notes || "Visite effectuée"), Date.now(), ""]);
+      }
+    }
+  });
+  render();
+}
+
+function delVetAppt(id) {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  p.vetAppts = p.vetAppts.filter(function(a) { return a.id !== id; });
+  render();
+}
+
+function saveVetRx() {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  var name = $("rx_name").value.trim();
+  var dose = $("rx_dose").value.trim();
+  var freq = $("rx_freq").value.trim();
+  var until = $("rx_until").value;
+  var note = $("rx_note").value.trim();
+  if (!name) return;
+  p.vetRx.unshift({
+    id: Date.now(),
+    name: name,
+    dose: dose || "Selon ordonnance",
+    freq: freq || "Quotidien",
+    until: until,
+    note: note,
+    active: true
+  });
+  s.addRxOpen = false;
+  render();
+}
+
+function toggleVetRx(id) {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  p.vetRx.forEach(function(r) {
+    if (r.id === id) r.active = !r.active;
+  });
+  render();
+}
+
+function delVetRx(id) {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  p.vetRx = p.vetRx.filter(function(r) { return r.id !== id; });
+  render();
+}
+
+function saveVetNote() {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  var date = $("vn_date").value || iso();
+  var vet = $("vn_vet").value.trim() || p.vet || "";
+  var summary = $("vn_sum").value.trim();
+  if (!summary) return;
+  p.vetNotes.unshift({
+    id: Date.now(),
+    date: date,
+    vet: vet,
+    summary: summary
+  });
+  p.log.unshift(["🩺", "Compte-rendu vétérinaire", new Date(date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), (vet ? vet + " · " : "") + summary.slice(0, 70), Date.now(), ""]);
+  s.addVetNoteOpen = false;
+  render();
+}
+
+function delVetNote(id) {
+  var p = P[s.pet];
+  ensureVetArrays(p);
+  p.vetNotes = p.vetNotes.filter(function(n) { return n.id !== id; });
+  render();
+}
+
+function vetView(p) {
+  ensureVetArrays(p);
+  var mapsQuery = encodeURIComponent((p.vetClinic || p.vet || "Vétérinaire") + (p.vetAddr ? " " + p.vetAddr : ""));
+
+  var clinicCard =
+    '<div class="card">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+    '<div><b>🩺 ' + esc(p.vet || "Vétérinaire référent non renseigné") + '</b>' +
+    (p.vetClinic ? '<div class="sub">' + esc(p.vetClinic) + '</div>' : '') +
+    (p.vetAddr ? '<div class="sub">' + esc(p.vetAddr) + '</div>' : '') +
+    '</div>' +
+    '<button class="chip sm" onclick="openForm(\'edit\')">✏️ Éditer</button>' +
+    '</div>' +
+    '<div class="vet-bar">' +
+    (p.vetPhone ? '<a class="vet-pill" href="tel:' + esc(p.vetPhone) + '">📞 Appeler</a>' : '') +
+    (p.vetEmail ? '<button class="vet-pill" onclick="emailVetDossier(P[s.pet])">✉️ Envoyer dossier</button>' : '') +
+    '<a class="vet-pill" href="https://www.google.com/maps/search/?api=1&query=' + mapsQuery + '" target="_blank" rel="noopener">📍 Itinéraire</a>' +
+    '<a class="vet-pill warn" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent("urgence vétérinaire") + '" target="_blank" rel="noopener">🚨 Urgences 24h</a>' +
+    '</div>' +
+    '</div>';
+
+  var subTabs =
+    '<div class="chips">' +
+    '<button class="chip' + (s.vetSub === "summary" ? " on" : "") + '" onclick="s.vetSub=\'summary\';render()">📋 Fiche consultation</button>' +
+    '<button class="chip' + (s.vetSub === "appts" ? " on" : "") + '" onclick="s.vetSub=\'appts\';render()">📅 Rendez-vous (' + p.vetAppts.length + ')</button>' +
+    '<button class="chip' + (s.vetSub === "rx" ? " on" : "") + '" onclick="s.vetSub=\'rx\';render()">💊 Ordonnances (' + p.vetRx.filter(function(r){return r.active;}).length + ')</button>' +
+    '</div>';
+
+  var subBody = "";
+
+  if (s.vetSub === "summary") {
+    var dossierText = buildVetDossierText(p);
+    var noteForm = s.addVetNoteOpen
+      ? '<div class="card" style="background:var(--bg)"><b>Ajouter un compte-rendu de visite</b>' +
+        '<div class="grid2">' +
+        '<div><label class="sub">Date</label><input class="in" id="vn_date" type="date" value="' + iso() + '"></div>' +
+        '<div><label class="sub">Praticien</label><input class="in" id="vn_vet" type="text" value="' + esc(p.vet || "") + '"></div>' +
+        '</div>' +
+        '<label class="sub">Observations, diagnostic, consignes</label>' +
+        '<textarea class="in" id="vn_sum" placeholder="Ex : Contrôle oreilles OK, rappel vaccin dans 1 an, surveiller le poids..."></textarea>' +
+        '<div class="grid2"><button class="btn alt" onclick="s.addVetNoteOpen=false;render()">Annuler</button><button class="btn" onclick="saveVetNote()">Enregistrer</button></div>' +
+        '</div>'
+      : '<button class="btn alt" onclick="s.addVetNoteOpen=true;render()">＋ Ajouter un compte-rendu de consultation</button>';
+
+    var notesList = p.vetNotes.length
+      ? p.vetNotes.map(function(n) {
+          return '<div class="row"><div class="t"><b>' + esc(n.date) + (n.vet ? ' · ' + esc(n.vet) : '') + '</b>' +
+            '<div class="d" style="color:var(--ink);margin-top:2px">' + esc(n.summary) + '</div></div>' +
+            '<button class="lk del" onclick="delVetNote(' + n.id + ')">Suppr.</button></div>';
+        }).join("")
+      : '<div class="sub">Aucun compte-rendu enregistré.</div>';
+
+    subBody =
+      '<h2>Synthèse prête pour le vétérinaire</h2>' +
+      '<div class="card">' +
+      '<div class="sub">Présentez cet écran en consultation ou transmettez-le avant le rendez-vous.</div>' +
+      '<div class="vet-report">' + esc(dossierText) + '</div>' +
+      '<div class="grid2">' +
+      '<button class="btn alt" onclick="copyVetDossier(P[s.pet])">' + (s.vetCopied ? 'Copié ✓' : '📋 Copier synthèse') + '</button>' +
+      '<button class="btn" onclick="shareVetDossier(P[s.pet])">📤 Transmettre</button>' +
+      '</div>' +
+      '</div>' +
+      '<h2>Comptes-rendus de visite</h2>' +
+      '<div class="card">' + notesList + noteForm + '</div>';
+  } else if (s.vetSub === "appts") {
+    var apptForm = s.addApptOpen
+      ? '<div class="card" style="background:var(--bg)"><b>Nouveau rendez-vous vétérinaire</b>' +
+        '<div class="grid2">' +
+        '<div><label class="sub">Date *</label><input class="in" id="va_date" type="date" value="' + iso() + '"></div>' +
+        '<div><label class="sub">Heure</label><input class="in" id="va_time" type="time" value="10:00"></div>' +
+        '</div>' +
+        '<label class="sub">Motif de la consultation *</label>' +
+        '<input class="in" id="va_reason" type="text" placeholder="Ex : Rappel vaccin, Bilan annuel, Boiterie...">' +
+        '<label class="sub">Vétérinaire / Clinique</label>' +
+        '<input class="in" id="va_vet" type="text" value="' + esc(p.vet || "") + '">' +
+        '<label class="sub">Questions à poser / Préparation</label>' +
+        '<input class="in" id="va_notes" type="text" placeholder="Ex : À jeun depuis la veille, demander renouvellement...">' +
+        '<div class="grid2"><button class="btn alt" onclick="s.addApptOpen=false;render()">Annuler</button><button class="btn" onclick="saveVetAppt()">Planifier</button></div>' +
+        '</div>'
+      : '<button class="btn" onclick="s.addApptOpen=true;render()">＋ Planifier un rendez-vous</button>';
+
+    var apptList = p.vetAppts.length
+      ? p.vetAppts.map(function(a) {
+          return '<div class="row' + (a.done ? ' done' : '') + '">' +
+            '<div class="t"><b>' + esc(a.reason) + '</b>' +
+            '<div class="d">' + esc(a.date) + (a.time ? ' à ' + esc(a.time) : '') + (a.vet ? ' · ' + esc(a.vet) : '') + '</div>' +
+            (a.notes ? '<div class="d">📝 ' + esc(a.notes) + '</div>' : '') +
+            '<button class="lk del" style="margin-left:0" onclick="delVetAppt(' + a.id + ')">Supprimer</button>' +
+            '</div>' +
+            '<button class="ok' + (a.done ? ' d' : '') + '" aria-label="Marquer visite effectuée" onclick="toggleVetAppt(' + a.id + ')">✓</button>' +
+            '</div>';
+        }).join("")
+      : '<div class="sub">Aucun rendez-vous planifié.</div>';
+
+    subBody = apptForm + '<h2>Agenda des consultations</h2><div class="card">' + apptList + '</div>';
+  } else {
+    var rxForm = s.addRxOpen
+      ? '<div class="card" style="background:var(--bg)"><b>Nouveau traitement / ordonnance</b>' +
+        '<label class="sub">Médicament ou soin *</label>' +
+        '<input class="in" id="rx_name" type="text" placeholder="Ex : Apoquel, Metacam, Collyre...">' +
+        '<div class="grid2">' +
+        '<div><label class="sub">Posologie</label><input class="in" id="rx_dose" type="text" placeholder="Ex : 1/2 comprimé"></div>' +
+        '<div><label class="sub">Fréquence</label><input class="in" id="rx_freq" type="text" placeholder="Ex : Matin et soir"></div>' +
+        '</div>' +
+        '<label class="sub">Date de fin (facultatif)</label>' +
+        '<input class="in" id="rx_until" type="date">' +
+        '<label class="sub">Consignes d’administration</label>' +
+        '<input class="in" id="rx_note" type="text" placeholder="Ex : Pendant le repas, bien agiter...">' +
+        '<div class="grid2"><button class="btn alt" onclick="s.addRxOpen=false;render()">Annuler</button><button class="btn" onclick="saveVetRx()">Enregistrer</button></div>' +
+        '</div>'
+      : '<button class="btn" onclick="s.addRxOpen=true;render()">＋ Ajouter un traitement / une ordonnance</button>';
+
+    var rxList = p.vetRx.length
+      ? p.vetRx.map(function(r) {
+          return '<div class="rx-card' + (r.active ? '' : ' done') + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+            '<div><b>' + esc(r.name) + '</b> <span class="badge">' + (r.active ? 'En cours' : 'Terminé') + '</span>' +
+            '<div class="sub">' + esc(r.dose) + ' · ' + esc(r.freq) + (r.until ? ' · Jusqu’au ' + esc(r.until) : '') + '</div>' +
+            (r.note ? '<div class="sub">' + esc(r.note) + '</div>' : '') +
+            '</div>' +
+            '<div><button class="lk" onclick="toggleVetRx(' + r.id + ')">' + (r.active ? 'Terminer' : 'Réactiver') + '</button>' +
+            '<button class="lk del" onclick="delVetRx(' + r.id + ')">Suppr.</button></div>' +
+            '</div></div>';
+        }).join("")
+      : '<div class="sub">Aucun traitement enregistré.</div>';
+
+    subBody = rxForm + '<h2>Ordonnances & protocoles</h2><div class="card">' + rxList + '</div>';
+  }
+
+  return pets() + clinicCard + subTabs + subBody;
+}
+
+// --- QR CODE & GRAPHIQUE ---
+function qrSvg(text) {
+  var size = 21;
+  var grid = Array.from({ length: size }, function() { return Array(size).fill(0); });
+  function finder(r, c) {
+    for (var i = -1; i <= 7; i++) {
+      for (var j = -1; j <= 7; j++) {
+        if (r + i < 0 || r + i >= size || c + j < 0 || c + j >= size) continue;
+        if (i === -1 || i === 7 || j === -1 || j === 7) grid[r + i][c + j] = 2;
+        else if (i === 0 || i === 6 || j === 0 || j === 6 || (i >= 2 && i <= 4 && j >= 2 && j <= 4)) grid[r + i][c + j] = 1;
+        else grid[r + i][c + j] = 2;
+      }
+    }
+  }
+  finder(0, 0);
+  finder(0, size - 7);
+  finder(size - 7, 0);
+  for (var i = 8; i < size - 8; i++) {
+    grid[6][i] = (i % 2 === 0) ? 1 : 2;
+    grid[i][6] = (i % 2 === 0) ? 1 : 2;
+  }
+  var hash = 0;
+  for (var k = 0; k < text.length; k++) {
+    hash = ((hash << 5) - hash + text.charCodeAt(k)) | 0;
+  }
+  var seed = Math.abs(hash) + 1;
+  for (var r = 0; r < size; r++) {
+    for (var c = 0; c < size; c++) {
+      if (grid[r][c] === 0) {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        grid[r][c] = ((seed >>> 24) & 1) ? 1 : 2;
+      }
+    }
+  }
+  var rects = "";
+  for (var r = 0; r < size; r++) {
+    for (var c = 0; c < size; c++) {
+      if (grid[r][c] === 1) {
+        rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#1f2a2e"/>';
+      }
+    }
+  }
+  return '<svg class="qr" viewBox="0 0 ' + size + ' ' + size + '" aria-label="QR code fiche">' + rects + '</svg>';
+}
+
+function chart(a, m) {
+  var mn = Math.min.apply(0, a) - 0.3, mx = Math.max.apply(0, a) + 0.3;
+  var p = a.map(function(v, i) {
+    return [24 + i * (252 / Math.max(a.length - 1, 1)), 68 - ((v - mn) / (mx - mn)) * 46];
+  });
+  return '<svg viewBox="0 0 300 102" width="100%" role="img" aria-label="Courbe de poids">' +
+    '<polyline class="ln" points="' + p.map(function(q) { return q.join(","); }).join(" ") + '"/>' +
+    p.map(function(q, i) {
+      return '<circle class="dt" cx="' + q[0] + '" cy="' + q[1] + '" r="4"/>' +
+        '<text class="vl" x="' + q[0] + '" y="' + (q[1] - 8) + '">' + String(a[i]).replace(".", ",") + '</text>' +
+        '<text class="lb" x="' + q[0] + '" y="96">' + esc(m[i]) + '</text>';
+    }).join("") +
+    '</svg>';
+}
+
+function pets() {
+  return '<div class="chips">' +
+    Object.keys(P).map(function(k) {
+      return '<button class="chip' + (k == s.pet ? " on" : "") + '" onclick="pick(\'' + k + '\')">' + P[k].e + " " + esc(P[k].n) + '</button>';
+    }).join("") +
+    '<button class="chip" onclick="openForm(\'add\')">＋ Animal</button>' +
+    '</div>';
+}
+
+function fmt(i) {
+  var d = Math.round((new Date(i) - new Date(iso())) / 864e5);
+  return new Date(i).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " · " +
+    (d < 0 ? "en retard (" + Math.abs(d) + " j)" : d == 0 ? "aujourd’hui" : d < 14 ? "dans " + d + " jours" : d < 60 ? "dans " + Math.round(d / 7) + " semaines" : "dans " + Math.round(d / 30) + " mois");
+}
+
+function due(r, i) {
+  if (s.ed === i) {
+    return '<input type="date" aria-label="Date du rappel" value="' + (r[3] || "") + '" onchange="setd(' + i + ',this.value)"> <button class="lk" onclick="s.ed=-1;render()">Annuler</button>';
+  }
+  var t = r[3] ? fmt(r[3]) : r[1];
+  return t ? t + ' <button class="lk" onclick="s.ed=' + i + ';render()">modifier</button>' : '<input type="date" aria-label="Date du rappel" onchange="setd(' + i + ',this.value)">';
+}
+
+function setd(i, v) {
+  if (!v) return;
+  var r = P[s.pet].rem[i];
+  r[3] = v;
+  r[2] = (new Date(v) - new Date(iso())) / 864e5 <= 7 ? 1 : 0;
+  s.ed = -1;
+  render();
+}
+
+var FQ = [
+  ["", "Ne se répète pas"],
+  ["w1", "Chaque semaine"],
+  ["m1", "Tous les mois"],
+  ["m2", "Tous les 2 mois"],
+  ["m3", "Tous les 3 mois"],
+  ["m6", "Tous les 6 mois"],
+  ["m12", "Tous les ans"]
+];
+
+function fsel(r, i) {
+  return '<select class="fq" aria-label="Répétition du rappel" onchange="setf(' + i + ',this.value)">' +
+    FQ.map(function(o) {
+      return '<option value="' + o[0] + '"' + ((r[4] || "") == o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+    }).join("") +
+    '</select>';
+}
+
+function nxt(f) {
+  var d = new Date(), n = parseInt(f.slice(1), 10);
+  if (f[0] == "w") d.setDate(d.getDate() + 7 * n);
+  else d.setMonth(d.getMonth() + n);
+  return ymd(d);
+}
+
+function setf(i, v) { P[s.pet].rem[i][4] = v; render(); }
+
+function tick(i) {
+  var p = P[s.pet], r = p.rem[i];
+  if (r[4]) {
+    var id = Date.now();
+    r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl() };
+    p.log.unshift(["✅", r[0], lf(), "Soin validé", id, ""]);
+    r[3] = nxt(r[4]);
+    r[1] = "";
+    r[2] = 0;
+  } else {
+    var k = s.pet + i;
+    s.done[k] = !s.done[k];
+  }
+  render();
+}
+
+function undo(i) {
+  var p = P[s.pet], r = p.rem[i], u = r[5];
+  if (!u) return;
+  r[3] = u.d; r[1] = u.t; r[2] = u.u;
+  p.log = p.log.filter(function(l) { return l[4] !== u.id; });
+  r[5] = null;
+  render();
+}
+
+function delRem(i) {
+  P[s.pet].rem.splice(i, 1);
+  render();
+}
+
+function addRem() {
+  var title = $("nr_t").value.trim();
+  var date = $("nr_d").value;
+  var freq = $("nr_f").value;
+  if (!title) return;
+  var urgent = date ? ((new Date(date) - new Date(iso())) / 864e5 <= 7 ? 1 : 0) : 0;
+  P[s.pet].rem.push([esc(title), "", urgent, date, freq]);
+  s.addRemOpen = false;
+  render();
+}
+
+function home(p) {
+  var remHtml = p.rem.length ? p.rem.map(function(r, i) {
+    var k = s.pet + i, d = s.done[k];
+    return '<div class="row' + (d ? " done" : "") + '">' +
+      '<div class="t"><b>' + esc(r[0]) + '</b>' +
+      '<div class="d' + (r[2] && !d ? " u" : "") + '">' + (d ? "Fait ✓" : due(r, i)) + '</div>' +
+      '<div>' + fsel(r, i) + ' <button class="lk del" onclick="delRem(' + i + ')">Supprimer</button></div>' +
+      (r[5] ? '<div><button class="lk" onclick="undo(' + i + ')">↩ Annuler la validation du ' + r[5].l + '</button></div>' : '') +
+      '</div>' +
+      '<button class="ok' + (d ? " d" : "") + '" aria-label="Marquer comme fait" onclick="tick(' + i + ')">✓</button>' +
+      '</div>';
+  }).join("") : '<div class="sub">Aucun rappel programmé.</div>';
+
+  var addRemBox = s.addRemOpen
+    ? '<div class="card" style="background:var(--bg)"><b>Nouveau rappel</b>' +
+      '<input class="in" id="nr_t" type="text" placeholder="Ex : Rappel rage, Griffes, Détartrage...">' +
+      '<label class="sub">Échéance</label><input class="in" id="nr_d" type="date">' +
+      '<label class="sub">Répétition</label><select class="in" id="nr_f">' +
+      FQ.map(function(o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join("") +
+      '</select>' +
+      '<div class="grid2"><button class="btn alt" onclick="s.addRemOpen=false;render()">Annuler</button><button class="btn" onclick="addRem()">Enregistrer</button></div></div>'
+    : '<button class="btn alt" onclick="s.addRemOpen=true;render()">＋ Ajouter un rappel</button>';
+
+  return pets() +
+    '<div class="card hero">' +
+    avatarHtml(p) +
+    '<div style="flex:1;min-width:0">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+    '<h1>' + esc(p.n) + '</h1>' +
+    '<button class="chip sm" onclick="openForm(\'edit\')">✏️ Modifier</button>' +
+    '</div>' +
+    '<div class="sub">' + esc(speciesLabel(p)) + (p.sex ? ' · ' + esc(p.sex) : '') + '</div>' +
+    '<div class="sub">Puce : ' + esc(p.chip || "non renseignée") + '</div>' +
+    '</div></div>' +
+
+    '<h2>Rappels & soins à venir</h2>' +
+    '<div class="card">' + remHtml + addRemBox + '</div>' +
+
+    '<h2>Suivi du poids</h2>' +
+    '<div class="card">' +
+    (p.kg.length > 1 ? chart(p.kg, p.mo) : '') +
+    '<div class="sub" style="margin-bottom:8px">' + (p.kg.length ? 'Dernière pesée : <b>' + String(p.kg[p.kg.length - 1]).replace(".", ",") + ' kg</b>' : 'Aucune pesée enregistrée') + '</div>' +
+    '<div class="row"><input class="in" id="wk" style="flex:1;margin:0" type="text" inputmode="decimal" placeholder="Nouveau poids (ex : 4,7)" aria-label="Poids en kg"><button class="chip on" onclick="addw()">Ajouter</button></div>' +
+    '</div>' +
+
+    renderSignalsCard(p) +
+    '<h2>Profil santé & habitudes</h2>' +
+    '<div class="card">' +
+    '<div class="info-item"><b>Vétérinaire</b>' + esc(p.vet || "Non renseigné") + (p.vetClinic ? ' · ' + esc(p.vetClinic) : '') + (p.vetPhone ? ' (<a href="tel:' + esc(p.vetPhone) + '" style="color:var(--acc)">' + esc(p.vetPhone) + '</a>)' : '') + '</div>' +
+    '<div class="info-item"><b>Alimentation</b>' + esc(p.food || "Non renseignée") + '</div>' +
+    '<div class="info-item"><b>Traitements en cours</b>' + esc(p.meds || "Aucun") + '</div>' +
+    '<div class="info-item"><b>Allergies / Sensibilités</b>' + esc(p.allergies || "Aucune") + '</div>' +
+    (p.note ? '<div class="info-item"><b>Notes comportement & consignes</b>' + esc(p.note) + '</div>' : '') +
+    '</div>' +
+
+    (s.del
+      ? '<div class="card"><b>Supprimer ' + esc(p.n) + ' ?</b><div class="sub">Sa fiche et son carnet seront effacés.</div><div class="grid2"><button class="btn alt" onclick="s.del=0;render()">Annuler</button><button class="btn warn" onclick="delp()">Oui, supprimer</button></div></div>'
+      : '<button class="chip sm" style="margin-top:4px;color:var(--warn)" onclick="s.del=1;render()">Supprimer cette fiche</button>');
+}
+
+function handleDocPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  compressImage(input.files[0], 800, 0.72, function(dataUrl) {
+    s.tempDocPhoto = dataUrl;
+    render();
+  });
+}
+
+function saveLogEntry() {
+  var type = $("lg_type").value;
+  var title = $("lg_title").value.trim();
+  var dateVal = $("lg_date").value;
+  var detail = $("lg_det").value.trim();
+  if (!title) return;
+  var icons = { "Vaccin": "💉", "Vermifuge": "🐛", "Antiparasitaire": "🛡️", "Consultation": "🩺", "Traitement": "💊", "Chirurgie": "🏥", "Autre": "📋" };
+  var formattedDate = dateVal
+    ? new Date(dateVal).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })
+    : lf();
+  P[s.pet].log.unshift([icons[type] || "📋", esc(title), formattedDate, esc(detail || type), Date.now(), s.tempDocPhoto || ""]);
+  s.addLogOpen = false;
+  s.tempDocPhoto = "";
+  render();
+}
+
+function delLog(idx) {
+  P[s.pet].log.splice(idx, 1);
+  render();
+}
+
+function carnet(p) {
+  var formHtml = s.addLogOpen
+    ? '<div class="card"><b>Nouvelle entrée dans le carnet</b>' +
+      '<label class="sub">Catégorie</label>' +
+      '<select class="in" id="lg_type"><option>Vaccin</option><option>Vermifuge</option><option>Antiparasitaire</option><option>Consultation</option><option>Traitement</option><option>Chirurgie</option><option>Autre</option></select>' +
+      '<label class="sub">Intitulé de l’acte ou du produit</label>' +
+      '<input class="in" id="lg_title" type="text" placeholder="Ex : Rappel Typhus-Coryza, Milbemax...">' +
+      '<label class="sub">Date</label>' +
+      '<input class="in" id="lg_date" type="date" value="' + iso() + '">' +
+      '<label class="sub">Détails (vétérinaire, lot, posologie...)</label>' +
+      '<input class="in" id="lg_det" type="text" placeholder="Ex : Dr Martin · 1 comprimé">' +
+      '<label class="sub">Joindre une photo (ordonnance, vignette vaccin)</label>' +
+      '<div class="photo-box">' +
+      '<input type="file" accept="image/*" capture="environment" onchange="handleDocPhoto(this)" style="font-size:13px">' +
+      (s.tempDocPhoto ? '<img class="thumb" src="' + s.tempDocPhoto + '" alt="Aperçu">' : '') +
+      '</div>' +
+      '<div class="grid2"><button class="btn alt" onclick="s.addLogOpen=false;s.tempDocPhoto=\'\';render()">Annuler</button><button class="btn" onclick="saveLogEntry()">Enregistrer</button></div>' +
+      '</div>'
+    : '<button class="btn" onclick="s.addLogOpen=true;s.tempDocPhoto=\'\';render()">＋ Ajouter un soin / une ordonnance</button>';
+
+  var logsHtml = p.log.length ? p.log.map(function(l, idx) {
+    return '<div class="row">' +
+      '<div style="font-size:22px">' + l[0] + '</div>' +
+      '<div class="t"><b>' + esc(l[1]) + '</b>' +
+      '<div class="d">' + esc(l[3]) + '</div>' +
+      (l[5] ? '<div style="margin-top:6px"><img class="thumb" src="' + l[5] + '" alt="Justificatif" onclick="s.modalImg=this.src;render()"></div>' : '') +
+      '</div>' +
+      '<div style="text-align:right"><div class="d">' + esc(l[2]) + '</div><button class="lk del" onclick="delLog(' + idx + ')">Suppr.</button></div>' +
+      '</div>';
+  }).join("") : '<div class="sub">Aucun acte enregistré dans le carnet.</div>';
+
+  return pets() + formHtml +
+    '<h2>Historique médical de ' + esc(p.n) + '</h2>' +
+    '<div class="card">' + logsHtml + '</div>';
+}
+
+function buildShareSummary(p) {
+  var lines = ["🐾 Fiche de " + p.n + " (" + speciesLabel(p) + ")"];
+  if (s.sh.chip && p.chip) lines.push("• Puce : " + p.chip);
+  if (s.sh.food && p.food) lines.push("• Alimentation : " + p.food);
+  if (s.sh.med && p.meds) lines.push("• Traitements : " + p.meds);
+  if (s.sh.allergies && p.allergies) lines.push("• Allergies : " + p.allergies);
+  if (s.sh.vet && p.vet) lines.push("• Vétérinaire : " + p.vet + (p.vetPhone ? " (" + p.vetPhone + ")" : ""));
+  if (p.note) lines.push("• Consignes : " + p.note);
+  return lines.join("\n");
+}
+
+function shareText(p) {
+  var txt = buildShareSummary(p);
+  if (navigator.share) {
+    navigator.share({ title: "Fiche de " + p.n + " — Pattes", text: txt }).catch(function() {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(function() { s.link = 1; render(); });
+  } else {
+    s.link = 1; render();
+  }
+}
+
+function share(p) {
+  ensureAlertInfo(p);
+  var topSwitch = pets() +
+    '<div class="chips">' +
+    '<button class="chip' + (s.shareSub === "sitter" ? " on" : "") + '" onclick="s.shareSub=\"sitter\";render()">🤝 Pet-sitter & Médaille</button>' +
+    '<button class="chip' + (s.shareSub === "alert" ? " on" : "") + '" style="' + (s.shareSub === "alert" ? 'background:var(--warn);border-color:var(--warn)' : 'color:var(--warn)') + '" onclick="s.shareSub=\"alert\";if(!s.alertPosterUrl)generateAlertPoster(P[s.pet]);render()">🚨 Alerte Réseaux (Pet Alert)</button>' +
+    '</div>';
+
+  if (s.shareSub === "alert") {
+    var a = p.alertInfo;
+    var postTxt = buildSocialAlertText(p);
+    var cityQ = encodeURIComponent("Pet Alert " + (a.city || ""));
+    return topSwitch +
+      '<div class="alert-banner"><b>🚨 Diffusion rapide en cas de disparition</b><div class="sub" style="color:var(--ink)">Générez en un clic l’affiche image + le texte prêt à publier sur Facebook, groupes Pet Alert locaux, Instagram, WhatsApp ou X.</div></div>' +
+      '<div class="card">' +
+      '<div class="grid2">' +
+      '<div><label class="sub">Commune / Ville *</label><input class="in" type="text" value="' + esc(a.city) + '" placeholder="Ex : La Ciotat" oninput="updateAlertField(\"city\",this.value)"></div>' +
+      '<div><label class="sub">Quartier / Rue</label><input class="in" type="text" value="' + esc(a.sector) + '" placeholder="Ex : Vieux-Port, Gare..." oninput="updateAlertField(\"sector\",this.value)"></div>' +
+      '</div>' +
+      '<div class="grid2">' +
+      '<div><label class="sub">Vu le</label><input class="in" type="date" value="' + esc(a.lastSeenDate || iso()) + '" onchange="updateAlertField(\"lastSeenDate\",this.value)"></div>' +
+      '<div><label class="sub">Vers (heure)</label><input class="in" type="time" value="' + esc(a.lastSeenTime) + '" onchange="updateAlertField(\"lastSeenTime\",this.value)"></div>' +
+      '</div>' +
+      '<label class="sub">Téléphone affiché sur l’affiche</label>' +
+      '<input class="in" type="tel" value="' + esc(a.contactPhone) + '" placeholder="Ex : 06 12 34 56 78" oninput="updateAlertField(\"contactPhone\",this.value)">' +
+      '<label class="sub">Signes distinctifs (collier, caractère, cicatrice...)</label>' +
+      '<input class="in" type="text" value="' + esc(a.distinctive) + '" placeholder="Ex : Collier rouge, craintif, répond à son nom..." oninput="updateAlertField(\"distinctive\",this.value)">' +
+      '<div class="tog"><span>Mentionner une récompense</span><button class="sw' + (a.reward ? " on" : "") + '" onclick="updateAlertField(\"reward\",true);render()"></button></div>' +
+      '<button class="btn alt" onclick="generateAlertPoster(P[s.pet])">🖼️ Actualiser l’affiche visuelle</button>' +
+      '</div>' +
+
+      '<h2>Aperçu de l’affiche Pet Alert</h2>' +
+      '<div class="card" style="text-align:center">' +
+      (s.alertPosterUrl ? '<img class="poster-preview" src="' + s.alertPosterUrl + '" alt="Affiche animal perdu">' : '<div class="sub">Cliquez sur Actualiser l’affiche visuelle.</div>') +
+      '<div class="grid2">' +
+      '<button class="btn alt" onclick="downloadAlertPoster(P[s.pet])">⬇️ Enregistrer l’image</button>' +
+      '<button class="btn warn" onclick="shareSocialAlertNative(P[s.pet])">📲 Publier / Partager</button>' +
+      '</div>' +
+      '</div>' +
+
+      '<h2>Message prêt à coller sur les réseaux</h2>' +
+      '<div class="card">' +
+      '<div class="vet-report">' + esc(postTxt) + '</div>' +
+      '<div class="grid2">' +
+      '<button class="btn alt" onclick="copySocialAlert(P[s.pet])">' + (s.alertCopied ? 'Texte copié ✓' : '📋 Copier le texte') + '</button>' +
+      '<a class="btn alt" style="text-decoration:none" href="https://www.facebook.com/search/top/?q=' + cityQ + '" target="_blank" rel="noopener">🔎 Groupes Pet Alert</a>' +
+      '</div>' +
+      '</div>';
+  }
+
+  var o = [
+    ["food", "Alimentation et habitudes"],
+    ["med", "Traitements en cours"],
+    ["allergies", "Allergies et sensibilités"],
+    ["vet", "Contact du vétérinaire"],
+    ["chip", "Numéro d’identification"]
+  ];
+  var summary = buildShareSummary(p);
+  return topSwitch +
+    '<div class="card"><b>Fiche pour le pet-sitter ou le vétérinaire</b><div class="sub">Choisissez les informations visibles.</div>' +
+    o.map(function(x) {
+      return '<div class="tog"><span>' + x[1] + '</span><button class="sw' + (s.sh[x[0]] ? " on" : "") + '" role="switch" aria-checked="' + (s.sh[x[0]] ? "true" : "false") + '" aria-label="' + x[1] + '" onclick="tg(\'' + x[0] + '\')"></button></div>';
+    }).join("") +
+    '</div>' +
+    '<h2>Aperçu & QR Code</h2>' +
+    '<div class="card hero">' +
+    qrSvg(summary) +
+    '<div style="min-width:0"><b>' + esc(p.n) + '</b> ' + p.e +
+    '<div class="sub" style="margin-top:4px;white-space:pre-line">' + esc(summary.split("\n").slice(1).join("\n")) + '</div>' +
+    '</div></div>' +
+    '<button class="btn" onclick="shareText(P[s.pet])">' + (s.link ? "Fiche copiée dans le presse-papiers ✓" : "Partager / Copier la fiche") + '</button>' +
+
+    '<h2>Médaille QR de ' + esc(p.n) + '</h2>' +
+    '<div class="card"><div class="sub">Aperçu de l’écran affiché si quelqu’un scanne sa médaille.</div>' +
+    [["photo", "Sa photo"], ["name", "Son prénom"], ["msg", "Mon message d’alerte"]].map(function(x) {
+      return '<div class="tog"><span>' + x[1] + '</span><button class="sw' + (s.fm[x[0]] ? " on" : "") + '" role="switch" aria-checked="' + (s.fm[x[0]] ? "true" : "false") + '" aria-label="' + x[1] + '" onclick="mt(\'' + x[0] + '\')"></button></div>';
+    }).join("") +
+    '</div>' +
+    '<button class="btn alt" onclick="fnd()">Tester la vue « Animal trouvé »</button>';
+}
+
+function finder(p) {
+  var m = s.fm;
+  return '<button class="chip" onclick="go(\'share\')">← Retour à mon espace</button>' +
+    '<div class="sub" style="margin:10px 0">Vue de la personne qui scanne la médaille</div>' +
+    '<div class="card" style="text-align:center">' +
+    (m.photo ? avatarHtml(p, 96, 52) : '') +
+    '<h1>' + (m.name ? 'Je m’appelle ' + esc(p.n) : 'Animal identifié') + '</h1>' +
+    '<div class="sub">' + esc(speciesLabel(p)) + '</div>' +
+    (m.msg ? '<p>« Je suis peut-être perdu. Merci de prévenir ma famille, elle me cherche. »</p>' : '') +
+    '<div class="sub">Les coordonnées personnelles du propriétaire restent masquées.</div>' +
+    '</div>' +
+    (s.fs
+      ? '<div class="card"><b>✓ Signalement enregistré</b><div class="sub">« ' + esc(s.fs) + ' »</div></div>'
+      : '<h2>Prévenir le propriétaire</h2><div class="card"><button class="btn" onclick="fsend(\'Je l’ai avec moi en sécurité.\')">Je l’ai avec moi</button><button class="btn alt" onclick="fsend(\'Je l’ai aperçu dans le secteur.\')">Je l’ai vu dans la rue</button></div>');
+}
+
+function openForm(mode) {
+  s.tab = mode;
+  s.err = "";
+  if (mode === "edit" && P[s.pet]) {
+    var p = P[s.pet];
+    s.f = {
+      n: p.n, spType: p.spType || "Chat", breed: p.breed || "", birth: p.birth || "",
+      sex: p.sex || "", chip: p.chip === "non renseignée" ? "" : p.chip,
+      w: "", vet: p.vet || "", vetClinic: p.vetClinic || "", vetPhone: p.vetPhone || "",
+      vetEmail: p.vetEmail || "", vetAddr: p.vetAddr || "",
+      food: p.food || "", meds: p.meds || "", allergies: p.allergies || "", note: p.note || ""
+    };
+    s.tempPhoto = p.photo || ""; s.breedMatches = []; s.breedStatus = "";
+  } else {
+    s.f = { spType: "Chat" };
+    s.tempPhoto = ""; s.breedMatches = []; s.breedStatus = "";
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+function handlePetPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  var spEl = $("as");
+  var spVal = spEl ? spEl.value : (s.f && s.f.spType ? s.f.spType : "Chat");
+  compressImage(input.files[0], 480, 0.80, function(dataUrl) {
+    s.tempPhoto = dataUrl;
+    s.breedMatches = [];
+    s.breedStatus = "";
+    render();
+    detectBreedFromPhoto(dataUrl, spVal);
+  });
+}
+
+function fld(l, id, t, v, ph) {
+  return '<label class="sub" for="' + id + '">' + l + '</label>' +
+    '<input class="in" id="' + id + '" type="' + t + '" value="' + esc(v || "") + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
+}
+
+function petForm() {
+  var isEdit = (s.tab === "edit");
+  var f = s.f || {};
+  return (Object.keys(P).length ? '<button class="chip" onclick="go(\'home\')">← Retour</button>' : '<div class="sub">Bienvenue ! Créez la fiche de votre premier compagnon.</div>') +
+    '<h1 style="margin:12px 0">' + (isEdit ? 'Modifier ' + esc(f.n) : 'Ajouter un animal') + '</h1>' +
+    '<div class="card">' +
+    '<label class="sub">Photo de profil</label>' +
+    '<div class="photo-box">' +
+    (s.tempPhoto ? '<img class="thumb" src="' + s.tempPhoto + '" alt="Photo">' : '<div class="av" style="width:56px;height:56px;font-size:28px">📷</div>') +
+    '<div><input type="file" accept="image/*" onchange="handlePetPhoto(this)" style="font-size:13px">' +
+    (s.tempPhoto ? '<br><button class="lk del" style="margin-left:0" onclick="s.tempPhoto=\'\';render()">Retirer la photo</button>' : '') +
+    '</div></div>' +
+
+    
+    (s.tempPhoto ? (
+      '<div style="margin:-6px 0 12px"><button type="button" class="chip sm" onclick="detectBreedFromPhoto(s.tempPhoto, ($(\'as\')||{}).value || \'Chat\')">' +
+      (s.breedAnalyzing ? '⏳ Analyse photo...' : '🔍 Identifier la race par photo') +
+      '</button></div>'
+    ) : '') +
+    (s.breedMatches && s.breedMatches.length ? (
+      '<div class="breed-box"><div class="sub" style="margin-bottom:6px"><b>' + esc(s.breedStatus || "Races suggérées") + '</b></div>' +
+      s.breedMatches.map(function(m) {
+        return '<div class="breed-cand"><div><b>' + esc(m.name) + '</b><div class="sub">' + esc(m.hint) + '</div></div>' +
+          '<div style="display:flex;align-items:center;gap:6px"><span class="breed-score">' + m.confidence + '%</span>' +
+          '<button type="button" class="chip sm on" onclick="applyBreedSuggestion(decodeURIComponent(\'' + encodeURIComponent(m.name) + '\'))">Choisir</button></div></div>';
+      }).join("") +
+      '</div>'
+    ) : '') +
+
+    fld("Nom *", "an", "text", f.n, "Ex : Milo, Luna...") +
+    '<div class="grid2">' +
+    '<div><label class="sub" for="as">Espèce</label><select class="in" id="as">' +
+    ["Chat", "Chien", "Lapin", "Oiseau", "Autre"].map(function(x) {
+      return '<option' + (f.spType == x ? " selected" : "") + '>' + x + '</option>';
+    }).join("") +
+    '</select></div>' +
+    '<div>' + fld("Race", "abreed", "text", f.breed, "Ex : Européen, Labrador...") + '</div>' +
+    '</div>' +
+
+    '<div class="grid2">' +
+    '<div>' + fld("Date de naissance", "ab", "date", f.birth) + '</div>' +
+    '<div>' + fld("Sexe / Stérilisation", "asex", "text", f.sex, "Ex : Mâle stérilisé") + '</div>' +
+    '</div>' +
+
+    fld("Numéro de puce / tatouage", "ac", "text", f.chip, "Ex : 250 268...") +
+    (!isEdit ? fld("Poids actuel en kg (facultatif)", "aw", "text", f.w, "Ex : 4,5") : '') +
+    '</div>' +
+
+    '<h2>Vétérinaire & Santé</h2>' +
+    '<div class="card">' +
+    fld("Nom du vétérinaire", "avet", "text", f.vet, "Ex : Dr Martin") +
+    fld("Clinique vétérinaire", "aclinic", "text", f.vetClinic, "Ex : Clinique du Port") +
+    '<div class="grid2">' +
+    '<div>' + fld("Téléphone du cabinet", "aphone", "tel", f.vetPhone, "Ex : 04 42 ...") + '</div>' +
+    '<div>' + fld("E-mail du cabinet", "aemail", "email", f.vetEmail, "Ex : contact@clinique.fr") + '</div>' +
+    '</div>' +
+    fld("Adresse de la clinique", "aaddr", "text", f.vetAddr, "Ex : 12 Quai Général de Gaulle...") +
+    fld("Alimentation quotidienne", "afood", "text", f.food, "Ex : 2 repas, 60 g croquettes") +
+    fld("Traitements en cours", "ameds", "text", f.meds, "Ex : Aucun") +
+    fld("Allergies / Intolérances", "aall", "text", f.allergies, "Ex : Aucune") +
+    '<label class="sub" for="anote">Notes & comportement</label>' +
+    '<textarea class="in" id="anote" placeholder="Habitudes, caractère, consignes pet-sitter...">' + esc(f.note || "") + '</textarea>' +
+    (s.err ? '<div class="d u" style="margin-bottom:8px">' + s.err + '</div>' : '') +
+    '<button class="btn" onclick="savePetForm()">' + (isEdit ? 'Enregistrer les modifications' : 'Créer la fiche') + '</button>' +
+    '</div>';
+}
+
+function savePetForm() {
+  var g = function(i) { var el = document.getElementById(i); return el ? el.value.trim() : ""; };
+  var n = g("an");
+  var spType = g("as");
+  var breed = g("abreed");
+  var birth = g("ab");
+  var sex = g("asex");
+  var chip = g("ac");
+  var vet = g("avet");
+  var vetClinic = g("aclinic");
+  var vetPhone = g("aphone");
+  var vetEmail = g("aemail");
+  var vetAddr = g("aaddr");
+  var food = g("afood");
+  var meds = g("ameds");
+  var allergies = g("aall");
+  var note = g("anote");
+
+  if (!n) {
+    s.err = "Indiquez le nom de l’animal.";
+    render();
+    return;
+  }
+
+  var emoji = spType == "Chat" ? "🐱" : spType == "Chien" ? "🐶" : spType == "Lapin" ? "🐰" : spType == "Oiseau" ? "🐦" : "🐾";
+
+  if (s.tab === "edit" && P[s.pet]) {
+    var p = P[s.pet];
+    p.n = n; p.e = emoji; p.spType = spType; p.breed = breed; p.birth = birth; p.sex = sex;
+    p.chip = chip || "non renseignée"; p.photo = s.tempPhoto;
+    p.vet = vet; p.vetClinic = vetClinic; p.vetPhone = vetPhone; p.vetEmail = vetEmail; p.vetAddr = vetAddr;
+    p.food = food; p.meds = meds; p.allergies = allergies; p.note = note;
+  } else {
+    var w = parseFloat(g("aw").replace(",", "."));
+    var k = "p" + Date.now();
+    P[k] = {
+      n: n, e: emoji, spType: spType, breed: breed, birth: birth, sex: sex,
+      photo: s.tempPhoto,
+      kg: w > 0 ? [w] : [],
+      mo: w > 0 ? [dl()] : [],
+      chip: chip || "non renseignée",
+      rem: [
+        ["Vaccin annuel", "", 0, "", "m12"],
+        ["Vermifuge", "", 0, "", "m3"],
+        ["Anti-puces et tiques", "", 0, "", "m1"]
+      ],
+      log: w > 0 ? [["⚖️", "Pesée", lf(), String(w).replace(".", ",") + " kg", Date.now(), ""]] : [],
+      vet: vet, vetClinic: vetClinic, vetPhone: vetPhone, vetEmail: vetEmail, vetAddr: vetAddr, vetAppts: [], vetRx: [], vetNotes: [],
+      food: food, meds: meds, allergies: allergies, note: note
+    };
+    s.pet = k;
+  }
+
+  s.tab = "home";
+  s.f = null;
+  s.err = "";
+  render();
+  window.scrollTo(0, 0);
+}
+
+// VUE MON ESPACE (COMPTE SUPABASE + SAUVEGARDE JSON)
+function accountView() {
+  var sqlSnippet =
+`create table if not exists public.pattes_workspaces (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table public.pattes_workspaces enable row level security;
+create policy "own_workspace" on public.pattes_workspaces
+  for all using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);`;
+
+  var authBlock = "";
+  if (sbUser) {
+    authBlock =
+      '<div class="card">' +
+      '<b>Connecté à votre espace</b>' +
+      '<div class="sub" style="margin:4px 0 10px">Compte : <b>' + esc(sbUser.email) + '</b></div>' +
+      (syncMsg ? '<div class="sub" style="margin-bottom:8px">État : ' + esc(syncMsg) + '</div>' : '') +
+      '<div class="grid2">' +
+      '<button class="btn alt" onclick="pullFromCloud(false)">🔄 Synchroniser maintenant</button>' +
+      '<button class="btn warn" onclick="handleSignOut()">Déconnexion</button>' +
+      '</div>' +
+      '</div>';
+  } else {
+    authBlock =
+      '<div class="card">' +
+      '<div style="display:flex;gap:8px;margin-bottom:12px">' +
+      '<button class="chip' + (authMode === "login" ? " on" : "") + '" onclick="authMode=\'login\';authError=\'\';authNotice=\'\';render()">Connexion</button>' +
+      '<button class="chip' + (authMode === "register" ? " on" : "") + '" onclick="authMode=\'register\';authError=\'\';authNotice=\'\';render()">Créer un compte</button>' +
+      '</div>' +
+      '<label class="sub" for="auth_email">Adresse e-mail</label>' +
+      '<input class="in" id="auth_email" type="email" autocomplete="email" placeholder="vous@exemple.fr">' +
+      '<label class="sub" for="auth_pass">Mot de passe (6 caractères min.)</label>' +
+      '<input class="in" id="auth_pass" type="password" autocomplete="' + (authMode === "register" ? "new-password" : "current-password") + '" placeholder="••••••••">' +
+      '<button class="btn" onclick="handleAuthSubmit(authMode)">' +
+      (authMode === "register" ? "Créer mon espace & synchroniser" : "Se connecter & récupérer mes données") +
+      '</button>' +
+      '</div>';
+  }
+
+  return '<h1>Mon espace & Compte</h1>' +
+    (authError ? '<div class="msg-err">' + esc(authError) + '</div>' : '') +
+    (authNotice ? '<div class="msg-ok">' + esc(authNotice) + '</div>' : '') +
+    authBlock +
+
+    '<h2>Connexion Supabase (gratuit)</h2>' +
+    '<div class="card">' +
+    '<div class="sub" style="margin-bottom:8px">Collez l’URL et la clé <code>anon public</code> de votre projet Supabase (Project Settings → API).</div>' +
+    '<label class="sub" for="sb_url">URL du projet Supabase</label>' +
+    '<input class="in" id="sb_url" type="url" value="' + esc(sbCfg.url) + '" placeholder="https://xxxx.supabase.co">' +
+    '<label class="sub" for="sb_key">Clé publique (anon key)</label>' +
+    '<input class="in" id="sb_key" type="text" value="' + esc(sbCfg.anonKey) + '" placeholder="eyJhbGciOi...">' +
+    '<button class="btn alt" onclick="saveSupabaseConfigOnly()">Enregistrer la configuration Supabase</button>' +
+    '<details style="margin-top:12px" open><summary class="lk">Script SQL de table & sécurité (à exécuter 1 fois dans SQL Editor)</summary>' +
+    '<code class="sql" id="sql_box">' + esc(sqlSnippet) + '</code>' +
+    '<button class="chip sm" onclick="copySqlSnippet(document.getElementById(\'sql_box\').textContent)">📋 Copier le SQL</button>' +
+    '</details>' +
+    '</div>' +
+
+    '<h2>Sauvegarde fichier local (.json)</h2>' +
+    '<div class="card">' +
+    '<div class="sub" style="margin-bottom:8px">Toujours disponible même sans compte ni connexion internet.</div>' +
+    '<div class="grid2">' +
+    '<button class="btn alt" onclick="exportBackup()">⬇️ Exporter</button>' +
+    '<label class="btn alt" style="cursor:pointer;margin-top:8px">⬆️ Importer<input type="file" accept=".json,application/json" onchange="importBackup(this)" style="display:none"></label>' +
+    '</div>' +
+    '</div>' +
+
+    '<button class="chip sm" style="color:var(--warn)" onclick="resetDemo()">Réinitialiser la démo locale</button>';
+}
+
+function exportBackup() {
+  var data = JSON.stringify({ version: 4, exportedAt: new Date().toISOString(), P: P, done: s.done, sh: s.sh, fm: s.fm }, null, 2);
+  var blob = new Blob([data], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "pattes-sauvegarde-" + iso() + ".json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(input) {
+  if (!input.files || !input.files[0]) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      var d = JSON.parse(ev.target.result);
+      if (d && d.P && typeof d.P === "object") {
+        P = d.P;
+        s.done = d.done || {};
+        s.sh = d.sh || s.sh;
+        s.fm = d.fm || s.fm;
+        s.pet = Object.keys(P)[0] || "";
+        s.tab = "home";
+        render();
+        alert("Sauvegarde restaurée !");
+      } else {
+        alert("Fichier invalide.");
+      }
+    } catch (e) {
+      alert("Impossible de lire ce fichier.");
+    }
+  };
+  reader.readAsText(input.files[0]);
+}
+
+function resetDemo() {
+  if (!confirm("Réinitialiser avec la fiche exemple Milo ?")) return;
+  P = JSON.parse(JSON.stringify(DEFAULT_P));
+  s.pet = "milo";
+  s.done = {};
+  s.tab = "home";
+  render();
+}
+
+function addw() {
+  var w = parseFloat(document.getElementById("wk").value.replace(",", "."));
+  if (!(w > 0)) return;
+  var p = P[s.pet];
+  p.kg.push(w);
+  p.mo.push(dl());
+  if (p.kg.length > 7) { p.kg.shift(); p.mo.shift(); }
+  p.log.unshift(["⚖️", "Pesée", lf(), String(w).replace(".", ",") + " kg", Date.now(), ""]);
+  render();
+}
+
+function delp() {
+  delete P[s.pet];
+  s.del = 0;
+  s.pet = Object.keys(P)[0] || "";
+  s.tab = "home";
+  render();
+}
+
+function fnd() { s.fs = 0; s.tab = "finder"; render(); window.scrollTo(0, 0); }
+function fsend(t) { s.fs = t; render(); }
+function mt(k) { s.fm[k] = s.fm[k] ? 0 : 1; render(); }
+function tg(k) { s.sh[k] = s.sh[k] ? 0 : 1; s.link = 0; render(); }
+
+function saveLocalOnly() {
+  try {
+    localStorage.setItem("pattes-v3", JSON.stringify({ pet: s.pet, done: s.done, sh: s.sh, fm: s.fm, P: P }));
+  } catch (e) {}
+}
+
+function save() {
+  saveLocalOnly();
+  scheduleCloudPush();
+}
+
+function load() {
+  try {
+    var raw = localStorage.getItem("pattes-v3") || localStorage.getItem("pattes-v2");
+    if (!raw) {
+      P = JSON.parse(JSON.stringify(DEFAULT_P));
+      return;
+    }
+    var d = JSON.parse(raw);
+    if (!d || !d.P) {
+      P = JSON.parse(JSON.stringify(DEFAULT_P));
+      return;
+    }
+    P = d.P;
+    s.pet = P[d.pet] ? d.pet : (Object.keys(P)[0] || "");
+    s.done = d.done || s.done;
+    s.sh = Object.assign(s.sh, d.sh || {});
+    s.fm = Object.assign(s.fm, d.fm || {});
+  } catch (e) {
+    P = JSON.parse(JSON.stringify(DEFAULT_P));
+  }
+}
+
+function go(t) {
+  s.tab = t;
+  s.addRemOpen = false;
+  s.addLogOpen = false;
+  s.addApptOpen = false;
+  s.addRxOpen = false;
+  s.addVetNoteOpen = false;
+  s.tempDocPhoto = "";
+  authError = "";
+  authNotice = "";
+  render();
+  window.scrollTo(0, 0);
+}
+
+function pick(k) {
+  s.pet = k;
+  s.link = 0;
+  s.alertPosterUrl = "";
+  s.del = 0;
+  s.ed = -1;
+  s.addRemOpen = false;
+  s.addLogOpen = false;
+  render();
+}
+
+function badgeHtml() {
+  if (sbUser) {
+    if (syncStatus === "syncing") return '<span class="badge sync">⏳ Sync…</span>';
+    if (syncStatus === "error") return '<span class="badge warn">⚠️ Hors ligne</span>';
+    return '<span class="badge sync">☁️ Compte actif</span>';
+  }
+  return '<span class="badge">📱 Local</span>';
+}
+
+function updateTopBadge() {
+  var el = $("top_badge");
+  if (el) el.outerHTML = badgeHtml().replace('class="badge', 'id="top_badge" class="badge');
+}
+
+function render() {
+  save();
+  var p = P[s.pet];
+  var content = "";
+  if (s.tab === "account") {
+    content = accountView();
+  } else if (!p || s.tab === "add" || s.tab === "edit") {
+    content = petForm();
+  } else if (s.tab === "home") {
+    content = home(p);
+  } else if (s.tab === "carnet") {
+    content = carnet(p);
+  } else if (s.tab === "vet") {
+    content = vetView(p);
+  } else if (s.tab === "finder") {
+    content = finder(p);
+  } else {
+    content = share(p);
+  }
+
+  var modal = s.modalImg
+    ? '<div class="modal" onclick="s.modalImg=\'\';render()"><img src="' + s.modalImg + '" alt="Document"></div>'
+    : '';
+
+  var topBadge = badgeHtml().replace('class="badge', 'id="top_badge" class="badge');
+
+  $("app").innerHTML =
+    '<div class="top"><h1>🐾 Pattes</h1><div class="top-right">' +
+    topBadge +
+    '<button class="chip sm" onclick="go(\'account\')">' + (sbUser ? '👤 Mon espace' : '🔑 Connexion') + '</button>' +
+    '</div></div>' +
+    content + modal;
+
+  $("tabs").innerHTML = [
+    ["home", "🏠", "Accueil"],
+    ["carnet", "📒", "Carnet"],
+    ["vet", "🩺", "Véto"],
+    ["share", "🔗", "Partage"],
+    ["account", "👤", "Mon espace"]
+  ].map(function(t) {
+    var active = s.tab == t[0] || (s.tab == "finder" && t[0] == "share");
+    return '<button class="' + (active ? "on" : "") + '" onclick="go(\'' + t[0] + '\')"><span>' + t[1] + '</span>' + t[2] + '</button>';
+  }).join("");
+}
+
+try {
+  load();
+  render();
+  initSupabase();
+} catch (err) {
+  var appEl = document.getElementById("app");
+  if (appEl) {
+    appEl.innerHTML = '<div class="card"><b>Erreur de démarrage</b><div class="sub">' + String(err && err.message || err) + '</div></div>';
+  }
+}
+
+if ("serviceWorker" in navigator && location.hostname !== "localhost") {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("sw.js").catch(function() {});
+  });
+}
+</script>
 </body>
 </html>
