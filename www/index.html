@@ -17,7 +17,7 @@ window.onerror=function(m,s,l){show(m+" (ligne "+l+")",true)};
 window.addEventListener("unhandledrejection",function(e){show("Promesse refusée : "+(e.reason&&e.reason.message||e.reason),false)});
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
 <style>
 :root{
   --bg:#f6f4ef;--card:#fff;--ink:#1f2a2e;--mut:#6b777b;--acc:#2f7d6d;--acc2:#e3f1ed;
@@ -125,6 +125,11 @@ code.sql{display:block;background:var(--bg);border:1px solid var(--line);border-
 .poster-preview{width:100%;max-width:340px;display:block;margin:10px auto;border-radius:14px;border:1px solid var(--line);background:#fff}
 .alert-banner{background:var(--warn2);border:1px solid var(--warn);border-radius:14px;padding:12px;margin-bottom:12px}
 
+details.sec{margin:6px 0}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 4px;font-size:15px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"＋";font-size:18px}
+details.sec[open]>summary::after{content:"−"}
 </style>
 </head>
 <body>
@@ -133,7 +138,8 @@ code.sql{display:block;background:var(--bg);border:1px solid var(--line);border-
 <script>
 // Clés Supabase (optionnelles ici si saisies dans "Mon espace", ou pré-injectables)
 var SB_CFG_KEY = "pattes-sb-cfg-v1";
-var DEFAULT_SB = { url: "", anonKey: "" };
+// Projet Supabase (adresse et clé publiable : faites pour être visibles dans l'application)
+var DEFAULT_SB = { url: "https://fxnzdumomvzcftynqbtk.supabase.co", anonKey: "sb_publishable_asJmdFbCg68Tz9GAZRdR1A_UEjy5mWt" };
 
 var DEFAULT_P = {
   milo: {
@@ -298,12 +304,13 @@ function compressImage(file, maxW, quality, cb) {
 // --- SUPABASE : INITIALISATION, AUTH & SYNCHRONISATION ---
 function loadSbCfg() {
   sbCfg = { url: DEFAULT_SB.url, anonKey: DEFAULT_SB.anonKey };
+  if (sbOk(sbCfg)) return;
   try {
     var raw = localStorage.getItem(SB_CFG_KEY);
     if (raw) {
-      var parsed = JSON.parse(raw);
-      if (parsed.url) sbCfg.url = parsed.url.trim();
-      if (parsed.anonKey) sbCfg.anonKey = parsed.anonKey.trim();
+      var q = JSON.parse(raw);
+      if (q.url) sbCfg.url = q.url.trim();
+      if (q.anonKey) sbCfg.anonKey = q.anonKey.trim();
     }
   } catch (e) {}
 }
@@ -324,7 +331,7 @@ function cleanSupabaseUrl(raw) {
 async function initSupabase() {
   loadSbCfg();
   sbCfg.url = cleanSupabaseUrl(sbCfg.url);
-  if (!sbCfg.url || !sbCfg.anonKey || !window.supabase) {
+  if (!sbOk(sbCfg) || !window.supabase) {
     sbClient = null;
     sbUser = null;
     syncStatus = "local";
@@ -459,7 +466,7 @@ async function handleAuthSubmit(mode) {
   }
 
   if (!sbClient) {
-    authError = "Renseignez l'URL du projet et la clé anon publique Supabase.";
+    authError = "Le service de compte est momentanément indisponible. Vos données restent sur ce téléphone.";
     render();
     return;
   }
@@ -1852,30 +1859,19 @@ function savePetForm() {
 }
 
 // VUE MON ESPACE (COMPTE SUPABASE + SAUVEGARDE JSON)
-function accountView() {
-  var sqlSnippet =
-`create table if not exists public.pattes_workspaces (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  data jsonb not null,
-  updated_at timestamptz default now()
-);
-alter table public.pattes_workspaces enable row level security;
-create policy "own_workspace" on public.pattes_workspaces
-  for all using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);`;
+function sbOk(c) { return !!(c && c.url && c.anonKey && !/VOTRE/.test(c.url + c.anonKey)); }
 
-  var authBlock = "";
+function accountView() {
+  var authBlock;
   if (sbUser) {
     authBlock =
-      '<div class="card">' +
-      '<b>Connecté à votre espace</b>' +
-      '<div class="sub" style="margin:4px 0 10px">Compte : <b>' + esc(sbUser.email) + '</b></div>' +
-      (syncMsg ? '<div class="sub" style="margin-bottom:8px">État : ' + esc(syncMsg) + '</div>' : '') +
-      '<div class="grid2">' +
-      '<button class="btn alt" onclick="pullFromCloud(false)">🔄 Synchroniser maintenant</button>' +
-      '<button class="btn warn" onclick="handleSignOut()">Déconnexion</button>' +
-      '</div>' +
-      '</div>';
+      '<div class="card"><b>Connecté</b>' +
+      '<div class="sub" style="margin:4px 0 10px">' + esc(sbUser.email) + '</div>' +
+      (syncMsg ? '<div class="sub" style="margin-bottom:8px">' + esc(syncMsg) + '</div>' : '') +
+      '<div class="grid2"><button class="btn alt" onclick="pullFromCloud(false)">🔄 Synchroniser</button>' +
+      '<button class="btn warn" onclick="handleSignOut()">Déconnexion</button></div></div>';
+  } else if (!sbOk(sbCfg)) {
+    authBlock = '<div class="card"><b>Compte indisponible</b><div class="sub">Le service de synchronisation n’est pas encore activé. Vos données restent enregistrées sur ce téléphone.</div></div>';
   } else {
     authBlock =
       '<div class="card">' +
@@ -1887,41 +1883,19 @@ create policy "own_workspace" on public.pattes_workspaces
       '<input class="in" id="auth_email" type="email" autocomplete="email" placeholder="vous@exemple.fr">' +
       '<label class="sub" for="auth_pass">Mot de passe (6 caractères min.)</label>' +
       '<input class="in" id="auth_pass" type="password" autocomplete="' + (authMode === "register" ? "new-password" : "current-password") + '" placeholder="••••••••">' +
-      '<button class="btn" onclick="handleAuthSubmit(authMode)">' +
-      (authMode === "register" ? "Créer mon espace & synchroniser" : "Se connecter & récupérer mes données") +
-      '</button>' +
-      '</div>';
+      '<button class="btn" onclick="handleAuthSubmit(authMode)">' + (authMode === "register" ? "Créer mon compte" : "Me connecter") + '</button>' +
+      '</div>' +
+      '<div class="sub">Un compte permet de retrouver vos animaux sur tous vos appareils.</div>';
   }
-
-  return '<h1>Mon espace & Compte</h1>' +
+  return '<h1>Mon espace</h1>' +
     (authError ? '<div class="msg-err">' + esc(authError) + '</div>' : '') +
     (authNotice ? '<div class="msg-ok">' + esc(authNotice) + '</div>' : '') +
     authBlock +
-
-    '<h2>Connexion Supabase (gratuit)</h2>' +
-    '<div class="card">' +
-    '<div class="sub" style="margin-bottom:8px">Collez l’URL et la clé <code>anon public</code> de votre projet Supabase (Project Settings → API).</div>' +
-    '<label class="sub" for="sb_url">URL du projet Supabase</label>' +
-    '<input class="in" id="sb_url" type="url" value="' + esc(sbCfg.url) + '" placeholder="https://xxxx.supabase.co">' +
-    '<label class="sub" for="sb_key">Clé publique (anon key)</label>' +
-    '<input class="in" id="sb_key" type="text" value="' + esc(sbCfg.anonKey) + '" placeholder="eyJhbGciOi...">' +
-    '<button class="btn alt" onclick="saveSupabaseConfigOnly()">Enregistrer la configuration Supabase</button>' +
-    '<details style="margin-top:12px" open><summary class="lk">Script SQL de table & sécurité (à exécuter 1 fois dans SQL Editor)</summary>' +
-    '<code class="sql" id="sql_box">' + esc(sqlSnippet) + '</code>' +
-    '<button class="chip sm" onclick="copySqlSnippet(document.getElementById(\'sql_box\').textContent)">📋 Copier le SQL</button>' +
-    '</details>' +
-    '</div>' +
-
-    '<h2>Sauvegarde fichier local (.json)</h2>' +
-    '<div class="card">' +
-    '<div class="sub" style="margin-bottom:8px">Toujours disponible même sans compte ni connexion internet.</div>' +
-    '<div class="grid2">' +
-    '<button class="btn alt" onclick="exportBackup()">⬇️ Exporter</button>' +
-    '<label class="btn alt" style="cursor:pointer;margin-top:8px">⬆️ Importer<input type="file" accept=".json,application/json" onchange="importBackup(this)" style="display:none"></label>' +
-    '</div>' +
-    '</div>' +
-
-    '<button class="chip sm" style="color:var(--warn)" onclick="resetDemo()">Réinitialiser la démo locale</button>';
+    '<h2>Sauvegarde sur fichier</h2>' +
+    '<div class="card"><div class="sub" style="margin-bottom:8px">Fonctionne sans compte ni connexion internet.</div>' +
+    '<div class="grid2"><button class="btn alt" onclick="exportBackup()">⬇️ Exporter</button>' +
+    '<label class="btn alt" style="cursor:pointer;margin-top:8px">⬆️ Importer<input type="file" accept=".json,application/json" onchange="importBackup(this)" style="display:none"></label></div>' +
+    '<button class="chip sm" style="color:var(--warn);margin-top:10px" onclick="resetDemo()">Revenir à la fiche exemple</button></div>';
 }
 
 function exportBackup() {
@@ -2002,6 +1976,7 @@ function saveLocalOnly() {
 function save() {
   saveLocalOnly();
   scheduleCloudPush();
+  syncNotifs();
 }
 
 function load() {
@@ -2065,6 +2040,87 @@ function updateTopBadge() {
   if (el) el.outerHTML = badgeHtml().replace('class="badge', 'id="top_badge" class="badge');
 }
 
+var OPEN = {};
+function collapsify() {
+  try {
+    if (["home", "carnet", "vet", "share", "account"].indexOf(s.tab) < 0) return;
+    var app = $("app");
+    Array.prototype.slice.call(app.querySelectorAll("h2")).forEach(function(h, i) {
+      var key = s.tab + "|" + h.textContent;
+      var d = document.createElement("details");
+      d.className = "sec";
+      var sm = document.createElement("summary");
+      sm.textContent = h.textContent;
+      d.appendChild(sm);
+      var parent = h.parentNode, n = h.nextSibling, nodes = [];
+      while (n && !(n.nodeType === 1 && (n.tagName === "H2" || (n.classList && n.classList.contains("modal"))))) { nodes.push(n); n = n.nextSibling; }
+      parent.insertBefore(d, h);
+      nodes.forEach(function(x) { d.appendChild(x); });
+      parent.removeChild(h);
+      d.open = (key in OPEN) ? OPEN[key] : (i === 0 && s.tab !== "account");
+      d.addEventListener("toggle", function() { OPEN[key] = d.open; });
+    });
+  } catch (e) {}
+}
+
+// --- NOTIFICATIONS DE RAPPEL (application Android) ---
+var LN = null, notifAsked = false, notifTimer = null;
+function lnPlugin() {
+  try {
+    if (!LN && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+      LN = window.Capacitor.registerPlugin("LocalNotifications");
+    }
+  } catch (e) {}
+  return LN;
+}
+function notifBase(k, i) {
+  var h = 0, t = k + "|" + i;
+  for (var j = 0; j < t.length; j++) h = (h * 31 + t.charCodeAt(j)) | 0;
+  return Math.abs(h) % 1000000000;
+}
+async function ensureNotifPerm(ln) {
+  try {
+    var c = await ln.checkPermissions();
+    if (c.display === "granted") return true;
+    if (notifAsked) return false;
+    notifAsked = true;
+    var r = await ln.requestPermissions();
+    return r.display === "granted";
+  } catch (e) { return false; }
+}
+function syncNotifs() {
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(doSyncNotifs, 900);
+}
+async function doSyncNotifs() {
+  var ln = lnPlugin();
+  if (!ln) return;
+  try {
+    var list = [], now = new Date();
+    Object.keys(P).forEach(function(k) {
+      var p = P[k];
+      (p.rem || []).forEach(function(r, i) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r[3] || "");
+        if (!m || s.done[k + i]) return;
+        var base = notifBase(k, i) * 2;
+        var day = new Date(+m[1], +m[2] - 1, +m[3], 9, 0, 0);
+        var eve = new Date(+m[1], +m[2] - 1, +m[3] - 1, 18, 0, 0);
+        var name = String(p.n).replace(/&amp;/g, "&");
+        var label = String(r[0]).replace(/&amp;/g, "&");
+        if (day > now) list.push({ id: base, title: "🐾 " + name, body: label + " : c’est pour aujourd’hui", schedule: { at: day, allowWhileIdle: true } });
+        if (eve > now) list.push({ id: base + 1, title: "🐾 " + name, body: label + " : c’est demain", schedule: { at: eve, allowWhileIdle: true } });
+      });
+    });
+    var pend = await ln.getPending();
+    if (pend && pend.notifications && pend.notifications.length) {
+      await ln.cancel({ notifications: pend.notifications.map(function(n) { return { id: n.id }; }) });
+    }
+    if (!list.length) return;
+    if (!(await ensureNotifPerm(ln))) return;
+    await ln.schedule({ notifications: list });
+  } catch (e) {}
+}
+
 function render() {
   save();
   var p = P[s.pet];
@@ -2092,11 +2148,9 @@ function render() {
   var topBadge = badgeHtml().replace('class="badge', 'id="top_badge" class="badge');
 
   $("app").innerHTML =
-    '<div class="top"><h1>🐾 Pattes</h1><div class="top-right">' +
-    topBadge +
-    '<button class="chip sm" onclick="go(\'account\')">' + (sbUser ? '👤 Mon espace' : '🔑 Connexion') + '</button>' +
-    '</div></div>' +
+    '<div class="top"><h1>🐾 Pattes</h1>' + (sbUser && syncStatus === "syncing" ? '<span class="badge sync">⏳ Sync…</span>' : '') + '</div>' +
     content + modal;
+  collapsify();
 
   $("tabs").innerHTML = [
     ["home", "🏠", "Accueil"],
