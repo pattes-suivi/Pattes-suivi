@@ -328,9 +328,26 @@ function cleanSupabaseUrl(raw) {
   return u.replace(/\/+$/, "");
 }
 
+function loadSupabaseCdn() {
+  return new Promise(function(resolve) {
+    if (window.supabase) return resolve(true);
+    var done = false;
+    function fin() { if (!done) { done = true; resolve(!!window.supabase); } }
+    try {
+      var sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      sc.onload = fin;
+      sc.onerror = fin;
+      document.head.appendChild(sc);
+    } catch (e) { fin(); }
+    setTimeout(fin, 8000);
+  });
+}
+
 async function initSupabase() {
   loadSbCfg();
   sbCfg.url = cleanSupabaseUrl(sbCfg.url);
+  if (sbOk(sbCfg) && !window.supabase) { await loadSupabaseCdn(); }
   if (!sbOk(sbCfg) || !window.supabase) {
     sbClient = null;
     sbUser = null;
@@ -466,7 +483,7 @@ async function handleAuthSubmit(mode) {
   }
 
   if (!sbClient) {
-    authError = "Le service de compte est momentanément indisponible. Vos données restent sur ce téléphone.";
+    authError = window.supabase ? "Le service de compte est momentanément indisponible. Vos données restent sur ce téléphone." : "Impossible de charger le service de compte. Vérifiez votre connexion internet puis réessayez.";
     render();
     return;
   }
