@@ -1908,6 +1908,10 @@ function accountView() {
     (authError ? '<div class="msg-err">' + esc(authError) + '</div>' : '') +
     (authNotice ? '<div class="msg-ok">' + esc(authNotice) + '</div>' : '') +
     authBlock +
+    '<h2>Notifications</h2>' +
+    '<div class="card"><div class="sub" style="margin-bottom:8px">Vérifiez que les rappels peuvent vous alerter sur ce téléphone.</div>' +
+    '<button class="btn alt" onclick="testNotif()">🔔 Envoyer une notification test</button>' +
+    (notifMsg ? '<div class="sub" style="margin-top:8px">' + esc(notifMsg) + '</div>' : '') + '</div>' +
     '<h2>Sauvegarde sur fichier</h2>' +
     '<div class="card"><div class="sub" style="margin-bottom:8px">Fonctionne sans compte ni connexion internet.</div>' +
     '<div class="grid2"><button class="btn alt" onclick="exportBackup()">⬇️ Exporter</button>' +
@@ -2105,6 +2109,19 @@ async function ensureNotifPerm(ln) {
     return r.display === "granted";
   } catch (e) { return false; }
 }
+var notifMsg = "";
+async function testNotif() {
+  var ln = lnPlugin();
+  if (!ln) { notifMsg = "Notifications indisponibles ici : elles fonctionnent uniquement dans l’application Android installée."; render(); return; }
+  try {
+    var c = await ln.checkPermissions();
+    if (c.display !== "granted") { c = await ln.requestPermissions(); }
+    if (c.display !== "granted") { notifMsg = "Autorisation refusée : activez les notifications de Pattes dans les réglages du téléphone."; render(); return; }
+    await ln.schedule({ notifications: [{ id: 2000000001, title: "🐾 Pattes", body: "Test : les notifications fonctionnent.", schedule: { at: new Date(Date.now() + 8000), allowWhileIdle: true } }] });
+    notifMsg = "Notification de test programmée dans 8 secondes. Quittez l’application pour la voir apparaître.";
+  } catch (e) { notifMsg = "Erreur : " + (e && e.message ? e.message : e); }
+  render();
+}
 function syncNotifs() {
   clearTimeout(notifTimer);
   notifTimer = setTimeout(doSyncNotifs, 900);
@@ -2113,7 +2130,8 @@ async function doSyncNotifs() {
   var ln = lnPlugin();
   if (!ln) return;
   try {
-    var list = [], now = new Date();
+    var list = [], now = new Date(), lateMap = {}, lateChanged = false;
+    try { lateMap = JSON.parse(localStorage.getItem("pattes-late") || "{}"); } catch (e) { lateMap = {}; }
     Object.keys(P).forEach(function(k) {
       var p = P[k];
       (p.rem || []).forEach(function(r, i) {
@@ -2124,14 +2142,21 @@ async function doSyncNotifs() {
         var eve = new Date(+m[1], +m[2] - 1, +m[3] - 1, 18, 0, 0);
         var name = String(p.n).replace(/&amp;/g, "&");
         var label = String(r[0]).replace(/&amp;/g, "&");
-        if (day > now) list.push({ id: base, title: "🐾 " + name, body: label + " : c’est pour aujourd’hui", schedule: { at: day, allowWhileIdle: true } });
+        if (day > now) {
+          list.push({ id: base, title: "🐾 " + name, body: label + " : c’est pour aujourd’hui", schedule: { at: day, allowWhileIdle: true } });
+        } else if (+m[1] === now.getFullYear() && +m[2] - 1 === now.getMonth() && +m[3] === now.getDate()) {
+          // échéance aujourd'hui mais 9 h déjà passées : une seule notification, dans une minute
+          var lk = k + "|" + i + "|" + r[3], t = lateMap[lk];
+          if (!t) { t = Date.now() + 60000; lateMap[lk] = t; lateChanged = true; }
+          if (t > Date.now()) list.push({ id: base, title: "🐾 " + name, body: label + " : c’est pour aujourd’hui", schedule: { at: new Date(t), allowWhileIdle: true } });
+        }
         if (eve > now) list.push({ id: base + 1, title: "🐾 " + name, body: label + " : c’est demain", schedule: { at: eve, allowWhileIdle: true } });
       });
     });
+    if (lateChanged) { try { localStorage.setItem("pattes-late", JSON.stringify(lateMap)); } catch (e) {} }
     var pend = await ln.getPending();
-    if (pend && pend.notifications && pend.notifications.length) {
-      await ln.cancel({ notifications: pend.notifications.map(function(n) { return { id: n.id }; }) });
-    }
+    var old = ((pend && pend.notifications) || []).filter(function(n) { return n.id !== 2000000001; }).map(function(n) { return { id: n.id }; });
+    if (old.length) { await ln.cancel({ notifications: old }); }
     if (!list.length) return;
     if (!(await ensureNotifPerm(ln))) return;
     await ln.schedule({ notifications: list });
