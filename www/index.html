@@ -2085,13 +2085,19 @@ function collapsify() {
 }
 
 // --- NOTIFICATIONS DE RAPPEL (application Android) ---
-var LN = null, notifAsked = false, notifTimer = null;
+var LN = null, notifAsked = false, notifTimer = null, lnErr = "";
+function platformInfo() {
+  try {
+    if (!window.Capacitor) return "Capacitor absent (la page tourne dans un navigateur ou une application web installée, pas dans l’APK)";
+    return "plateforme : " + (window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : "inconnue");
+  } catch (e) { return "indéterminée"; }
+}
 function lnPlugin() {
   try {
     if (!LN && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
       LN = window.Capacitor.registerPlugin("LocalNotifications");
     }
-  } catch (e) {}
+  } catch (e) { lnErr = (e && e.message) ? e.message : String(e); }
   return LN;
 }
 function notifBase(k, i) {
@@ -2112,7 +2118,7 @@ async function ensureNotifPerm(ln) {
 var notifMsg = "";
 async function testNotif() {
   var ln = lnPlugin();
-  if (!ln) { notifMsg = "Notifications indisponibles ici : elles fonctionnent uniquement dans l’application Android installée."; render(); return; }
+  if (!ln) { notifMsg = "Notifications indisponibles : " + platformInfo() + (lnErr ? " · erreur : " + lnErr : "") + ". Elles ne fonctionnent que dans l’APK installé."; render(); return; }
   try {
     var c = await ln.checkPermissions();
     if (c.display !== "granted") { c = await ln.requestPermissions(); }
