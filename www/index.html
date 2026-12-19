@@ -2089,13 +2089,23 @@ var LN = null, notifAsked = false, notifTimer = null, lnErr = "";
 function platformInfo() {
   try {
     if (!window.Capacitor) return "Capacitor absent (la page tourne dans un navigateur ou une application web installée, pas dans l’APK)";
-    return "plateforme : " + (window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : "inconnue");
+    var C = window.Capacitor;
+    return "plateforme : " + (C.getPlatform ? C.getPlatform() : "inconnue") + " · Plugins : [" + Object.keys(C.Plugins || {}).join(", ") + "] · registerPlugin : " + (typeof C.registerPlugin) + " · nativePromise : " + (typeof C.nativePromise);
   } catch (e) { return "indéterminée"; }
 }
 function lnPlugin() {
+  if (LN) return LN;
   try {
-    if (!LN && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-      LN = window.Capacitor.registerPlugin("LocalNotifications");
+    var C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
+    if (C.Plugins && C.Plugins.LocalNotifications) {
+      LN = C.Plugins.LocalNotifications;
+    } else if (typeof C.registerPlugin === "function") {
+      LN = C.registerPlugin("LocalNotifications");
+    } else if (typeof C.nativePromise === "function") {
+      LN = new Proxy({}, { get: function(_, m) { return function(o) { return C.nativePromise("LocalNotifications", m, o || {}); }; } });
+    } else {
+      lnErr = "API Capacitor incomplète";
     }
   } catch (e) { lnErr = (e && e.message) ? e.message : String(e); }
   return LN;
