@@ -1,49 +1,40 @@
 name: Build Android APK (Pattes)
-
 on:
   push:
-    branches: [ main, master ]
   workflow_dispatch:
-
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+          node-version: 20
+      - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Install Capacitor & Generate Android project
+          distribution: temurin
+          java-version: 17
+      - name: Installer les dépendances
+        run: npm install
+      - name: Copier la bibliothèque Supabase dans l'application
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+      - name: Créer le projet Android
+        run: npx cap add android
+      - name: Appliquer l'icône Pattes
+        run: if [ -d android-icons ]; then cp -r android-icons/. android/app/src/main/res/; fi
+      - name: Fond de lancement vert
         run: |
-          npm install
-          npx cap add android
-          npx cap sync android
-
-      - name: Configure Android permissions (Camera & Internet)
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
-            sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.CAMERA" \/>/' "$MANIFEST"
+          if [ -f splash-solid.png ]; then
+            find android/app/src/main/res -name 'splash.png' -exec cp splash-solid.png {} \;
           fi
-
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+      - name: Autoriser les notifications (Android 13 et plus)
+        run: sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Synchroniser les fichiers web
+        run: npx cap sync android
+      - name: Compiler l'APK (debug)
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
         with:
           name: Pattes-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
