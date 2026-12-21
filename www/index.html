@@ -162,6 +162,15 @@ html.contrast .sw.on{background:#0a3a8a}
 @keyframes spUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes spHop{0%{opacity:0;transform:translateY(18px)}60%{opacity:1;transform:translateY(-10px)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+.row.okrow{background:rgba(31,138,76,.13);border-radius:12px;padding-left:10px;padding-right:10px;margin:4px 0}
+.okmsg{color:#1f8a4c;font-weight:700;font-size:14px;margin-top:2px}
+.ok.d{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:#1f8a4c;color:#fff;padding:12px 18px;border-radius:99px;font-weight:600;z-index:9000;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .4s}
+.toast.out{opacity:0}
+@media (prefers-color-scheme:dark){.okmsg{color:#5fd39a}.row.okrow{background:rgba(95,211,154,.16)}}
+html.contrast .okmsg{color:#0b5c2b}
+html.contrast .row.okrow{background:#e3f4e9;border:2px solid #0b5c2b}
+html.contrast .ok.d{background:#0b5c2b;border-color:#0b5c2b}
 </style>
 </head>
 <body>
@@ -1475,20 +1484,35 @@ function nxt(f) {
 
 function setf(i, v) { P[s.pet].rem[i][4] = v; render(); }
 
+function showToast(msg) {
+  try {
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = msg;
+    document.body.appendChild(t);
+    setTimeout(function() { t.classList.add("out"); }, 2400);
+    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 2900);
+  } catch (e) {}
+}
+
 function tick(i) {
-  var p = P[s.pet], r = p.rem[i];
+  var p = P[s.pet], r = p.rem[i], msg = "";
   if (r[4]) {
+    if (r[5] && r[5].day === iso()) { undo(i); return; }
     var id = Date.now();
-    r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl() };
+    r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl(), day: iso() };
     p.log.unshift(["✅", r[0], lf(), "Soin validé", id, ""]);
     r[3] = nxt(r[4]);
     r[1] = "";
     r[2] = 0;
+    msg = "✓ " + r[0] + " validé · prochain : " + fmt(r[3]);
   } else {
     var k = s.pet + i;
     s.done[k] = !s.done[k];
+    if (s.done[k]) msg = "✓ " + r[0] + " marqué comme fait";
   }
   render();
+  if (msg) showToast(msg);
 }
 
 function undo(i) {
@@ -1519,13 +1543,16 @@ function addRem() {
 function home(p) {
   var remHtml = p.rem.length ? p.rem.map(function(r, i) {
     var k = s.pet + i, d = s.done[k];
-    return '<div class="row' + (d ? " done" : "") + '">' +
+    var fresh = !!(r[5] && r[5].day === iso());
+    var okRow = d || fresh;
+    return '<div class="row' + (d ? " done" : "") + (okRow ? " okrow" : "") + '">' +
       '<div class="t"><b>' + esc(r[0]) + '</b>' +
-      '<div class="d' + (r[2] && !d ? " u" : "") + '">' + (d ? "Fait ✓" : due(r, i)) + '</div>' +
+      (fresh ? '<div class="okmsg">✓ Fait aujourd’hui</div>' : '') +
+      '<div class="d' + (r[2] && !okRow ? " u" : "") + '">' + (d ? "Fait ✓" : (fresh ? "Prochain rappel : " : "") + due(r, i)) + '</div>' +
       '<div>' + fsel(r, i) + ' <button class="lk del" onclick="delRem(' + i + ')">Supprimer</button></div>' +
       (r[5] ? '<div><button class="lk" onclick="undo(' + i + ')">↩ Annuler la validation du ' + r[5].l + '</button></div>' : '') +
       '</div>' +
-      '<button class="ok' + (d ? " d" : "") + '" aria-label="Marquer comme fait" onclick="tick(' + i + ')">✓</button>' +
+      '<button class="ok' + (okRow ? " d" : "") + '" aria-label="' + (okRow ? "Annuler la validation" : "Marquer comme fait") + '" onclick="tick(' + i + ')">✓</button>' +
       '</div>';
   }).join("") : '<div class="sub">Aucun rappel programmé.</div>';
 
