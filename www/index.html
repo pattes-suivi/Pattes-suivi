@@ -1964,7 +1964,7 @@ function accountView() {
       '<div class="sub" style="margin:4px 0 10px">' + esc(sbUser.email) + '</div>' +
       (syncMsg ? '<div class="sub" style="margin-bottom:8px">' + esc(syncMsg) + '</div>' : '') +
       '<div class="grid2"><button class="btn alt" onclick="pullFromCloud(false)">🔄 Synchroniser</button>' +
-      '<button class="btn warn" onclick="handleSignOut()">Déconnexion</button></div></div>';
+      '<button class="btn warn" onclick="handleSignOut()">Déconnexion</button></div></div>' + deleteAccountHtml();
   } else if (!sbOk(sbCfg)) {
     authBlock = '<div class="card"><b>Compte indisponible</b><div class="sub">Le service de synchronisation n’est pas encore activé. Vos données restent enregistrées sur ce téléphone.</div></div>';
   } else {
@@ -2313,6 +2313,47 @@ function welcomeView() {
     '<button class="btn alt" onclick="skipWelcome()">Continuer sans compte</button>' +
     '<div class="sub" style="text-align:center;margin:8px 0 18px">Sans compte, vos données restent sur ce téléphone et ne sont pas synchronisées. Vous pourrez créer un compte plus tard, dans « Mon espace ».</div>' +
     '<div class="sub" style="margin-bottom:4px"><b>Affichage</b></div>' + displayCardHtml();
+}
+
+// --- SUPPRESSION DE COMPTE ---
+function deleteAccountHtml() {
+  if (!s.delAcct) {
+    return '<button class="chip sm" style="margin:10px 0 4px;color:var(--warn)" onclick="s.delAcct=1;s.delErr=\'\';render()">Supprimer mon compte…</button>';
+  }
+  return '<div class="card" style="border:2px solid var(--warn);margin-top:12px"><b>Supprimer votre compte ?</b>' +
+    '<div class="sub" style="margin:6px 0 10px">Votre compte et toutes vos données enregistrées en ligne (animaux, carnet, rappels, photos) seront supprimés définitivement. Cette action est irréversible.</div>' +
+    '<div class="tog"><span>Effacer aussi les données de ce téléphone</span><button class="sw' + (s.delWipe ? " on" : "") + '" role="switch" aria-checked="' + (s.delWipe ? "true" : "false") + '" aria-label="Effacer aussi les données de ce téléphone" onclick="s.delWipe=!s.delWipe;render()"></button></div>' +
+    '<label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" style="width:22px;height:22px;flex:none"' + (s.delChk ? ' checked' : '') + ' onchange="s.delChk=this.checked"> <span>Je comprends que cette suppression est définitive.</span></label>' +
+    (s.delErr ? '<div class="msg-err">' + esc(s.delErr) + '</div>' : '') +
+    '<div class="grid2"><button class="btn alt" onclick="s.delAcct=0;s.delChk=false;s.delErr=\'\';render()">Annuler</button>' +
+    '<button class="btn warn"' + (s.delBusy ? ' disabled' : '') + ' onclick="confirmDelAcct()">' + (s.delBusy ? "Suppression…" : "Supprimer définitivement") + '</button></div></div>';
+}
+
+async function confirmDelAcct() {
+  if (s.delBusy) return;
+  if (!s.delChk) { s.delErr = "Cochez la case pour confirmer la suppression."; render(); return; }
+  if (!sbClient || !sbUser) { s.delErr = "Vous devez être connecté pour supprimer votre compte."; render(); return; }
+  s.delBusy = true; s.delErr = ""; render();
+  try {
+    clearTimeout(syncTimer);
+    var res = await sbClient.rpc("delete_my_account");
+    if (res.error) throw res.error;
+    try { await sbClient.auth.signOut(); } catch (e) {}
+    try { Object.keys(localStorage).forEach(function(k) { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+    var wipe = !!s.delWipe;
+    sbUser = null; syncStatus = "local"; syncMsg = "";
+    s.delAcct = 0; s.delChk = false; s.delWipe = false; s.delBusy = false;
+    if (wipe) { P = {}; s.pet = ""; s.done = {}; s.tab = "home"; }
+    authNotice = "Votre compte et vos données en ligne ont été supprimés." + (wipe ? " Les données de ce téléphone ont aussi été effacées." : " Vos données restent disponibles sur ce téléphone.");
+    render();
+  } catch (e) {
+    s.delBusy = false;
+    var m = (e && e.message) ? e.message : String(e);
+    s.delErr = (e && (e.code === "PGRST202" || /delete_my_account/.test(m)))
+      ? "La suppression n’est pas encore activée sur le serveur. Votre compte n’a pas été supprimé."
+      : "La suppression a échoué : " + m + ". Votre compte n’a pas été supprimé.";
+    render();
+  }
 }
 
 function render() {
