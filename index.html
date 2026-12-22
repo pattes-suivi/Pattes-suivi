@@ -130,9 +130,78 @@ details.sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:
 details.sec>summary::-webkit-details-marker{display:none}
 details.sec>summary::after{content:"＋";font-size:18px}
 details.sec[open]>summary::after{content:"−"}
+html.comfort{zoom:1.3}
+html.comfort .btn{min-height:56px;font-size:18px}
+html.comfort .chip{min-height:48px;font-size:17px}
+html.comfort .tabs span{font-size:30px}
+html.comfort .tabs button{font-size:14px;padding:8px 2px}
+html.comfort input,html.comfort select,html.comfort textarea{font-size:18px}
+html.contrast:root{--bg:#fff;--card:#fff;--ink:#000;--mut:#1a1a1a;--acc:#0a3a8a;--acc2:#dfe9fb;--warn:#a00018;--warn2:#fde7ea;--ok:#0b5c2b;--ok2:#dff3e6;--line:#000;color-scheme:light}
+html.contrast .card{border:2px solid #000}
+html.contrast .btn{background:#0a3a8a;color:#fff}
+html.contrast .btn.alt{background:#fff;color:#0a3a8a;border:2px solid #0a3a8a}
+html.contrast .chip{border:2px solid #000}
+html.contrast .chip.on{background:#0a3a8a;color:#fff;border-color:#0a3a8a}
+html.contrast details.sec>summary{color:#000}
+html.contrast .tabs{border-top:3px solid #000}
+html.contrast .tabs button.on{color:#0a3a8a;text-decoration:underline}
+html.contrast .sw{background:#767676}
+html.contrast .sw.on{background:#0a3a8a}
+#splash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:#2f7d6d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash svg{width:120px;height:120px;overflow:visible}
+#splash .p{transform-box:fill-box;transform-origin:center;opacity:0;animation:spPop .8s cubic-bezier(.2,.8,.2,1) forwards}
+#splash .p1{animation-delay:.15s}#splash .p2{animation-delay:.45s}#splash .p3{animation-delay:.6s}#splash .p4{animation-delay:.75s}#splash .p5{animation-delay:.9s}
+#splash h1{font-size:36px;font-weight:600;margin:24px 0 6px;letter-spacing:.14em;text-transform:uppercase;opacity:0;animation:spUp .8s ease 1.2s forwards}
+#splash .tag{font-size:16px;opacity:0;animation:spUp .8s ease 1.55s forwards}
+#splash .an{display:flex;gap:22px;margin-top:30px;font-size:28px;filter:brightness(0) invert(1)}
+#splash .an span{opacity:0;animation:spFade .9s ease forwards}
+#splash .an span:nth-child(1){animation-delay:1.9s}#splash .an span:nth-child(2){animation-delay:2.1s}#splash .an span:nth-child(3){animation-delay:2.3s}#splash .an span:nth-child(4){animation-delay:2.5s}
+#splash .bar{width:120px;height:3px;background:rgba(255,255,255,.25);border-radius:3px;margin-top:34px;overflow:hidden;opacity:0;animation:spShow .5s ease 1.2s forwards}
+#splash .bar i{display:block;height:100%;width:0;background:#fff;animation:spBar 2.4s linear 1.3s forwards}
+#splash .foot{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));font-size:14px;opacity:0;animation:spUp .8s ease 2s forwards}
+@keyframes spPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spFade{from{opacity:0}to{opacity:.85}}
+@keyframes spShow{from{opacity:0}to{opacity:1}}
+@keyframes spBar{to{width:100%}}
+@media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+.row.okrow{background:rgba(31,138,76,.13);border-radius:12px;padding-left:10px;padding-right:10px;margin:4px 0}
+.okmsg{color:#1f8a4c;font-weight:700;font-size:14px;margin-top:2px}
+.ok.d{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:#1f8a4c;color:#fff;padding:12px 18px;border-radius:99px;font-weight:600;z-index:9000;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .4s}
+.toast.out{opacity:0}
+@media (prefers-color-scheme:dark){.okmsg{color:#5fd39a}.row.okrow{background:rgba(95,211,154,.16)}}
+html.contrast .okmsg{color:#0b5c2b}
+html.contrast .row.okrow{background:#e3f4e9;border:2px solid #0b5c2b}
+html.contrast .ok.d{background:#0b5c2b;border-color:#0b5c2b}
+.pwrow{position:relative}
+.pwrow .in{padding-right:54px}
+.pweye{position:absolute;right:4px;top:calc(50% - 4px);transform:translateY(-50%);width:46px;height:42px;border:0;background:none;font-size:20px;cursor:pointer}
+.btn[disabled]{opacity:.65}
 </style>
 </head>
 <body>
+<div id="splash" role="presentation">
+  <svg viewBox="0 0 100 100" aria-hidden="true" fill="#fff">
+    <g class="p p1"><ellipse cx="50" cy="70" rx="25" ry="16"/><circle cx="39" cy="61" r="12"/><circle cx="61" cy="61" r="12"/></g>
+    <g class="p p2"><ellipse cx="20" cy="50" rx="8.5" ry="11.5" transform="rotate(-28 20 50)"/></g>
+    <g class="p p3"><ellipse cx="37" cy="31" rx="9" ry="12" transform="rotate(-8 37 31)"/></g>
+    <g class="p p4"><ellipse cx="63" cy="31" rx="9" ry="12" transform="rotate(8 63 31)"/></g>
+    <g class="p p5"><ellipse cx="80" cy="50" rx="8.5" ry="11.5" transform="rotate(28 80 50)"/></g>
+  </svg>
+  <h1>Pattes</h1>
+  <div class="tag">Le carnet de santé de votre compagnon</div>
+  <div class="an"><span>🐕</span><span>🐈</span><span>🐇</span><span>🐦</span></div>
+  <div class="bar"><i></i></div>
+  <div class="foot">Version 1.0 · Julien Bodoux</div>
+</div>
+<script>
+(function(){var s=document.getElementById("splash");if(!s)return;var gone=false;
+function hide(){if(gone)return;gone=true;s.classList.add("out");setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},600)}
+var d=(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?1600:3800;
+setTimeout(hide,d);s.addEventListener("click",hide)})();
+</script>
 <div class="app" id="app"><div class="card"><b>Chargement de Pattes…</b><div class="sub">Si ce message reste affiché, le script ne s’est pas lancé.</div></div></div>
 <nav class="tabs"><div id="tabs"></div></nav>
 <script>
@@ -474,6 +543,8 @@ async function handleAuthSubmit(mode) {
   var password = ($("auth_pass") ? $("auth_pass").value : "");
   var urlVal = cleanSupabaseUrl($("sb_url") ? $("sb_url").value : sbCfg.url);
   var keyVal = ($("sb_key") ? $("sb_key").value.trim() : sbCfg.anonKey);
+  authEmailKeep = email;
+  setAuthBusy(true, mode);
 
   if (urlVal && keyVal && (urlVal !== sbCfg.url || keyVal !== sbCfg.anonKey || !sbClient)) {
     sbCfg.url = urlVal;
@@ -512,7 +583,7 @@ async function handleAuthSubmit(mode) {
       authNotice = "Connecté avec succès.";
     }
   } catch (e) {
-    authError = e.message || "Erreur d'authentification.";
+    authError = friendlyAuthError(e);
   }
   render();
 }
@@ -1424,20 +1495,35 @@ function nxt(f) {
 
 function setf(i, v) { P[s.pet].rem[i][4] = v; render(); }
 
+function showToast(msg) {
+  try {
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = msg;
+    document.body.appendChild(t);
+    setTimeout(function() { t.classList.add("out"); }, 2400);
+    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 2900);
+  } catch (e) {}
+}
+
 function tick(i) {
-  var p = P[s.pet], r = p.rem[i];
+  var p = P[s.pet], r = p.rem[i], msg = "";
   if (r[4]) {
+    if (r[5] && r[5].day === iso()) { undo(i); return; }
     var id = Date.now();
-    r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl() };
+    r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl(), day: iso() };
     p.log.unshift(["✅", r[0], lf(), "Soin validé", id, ""]);
     r[3] = nxt(r[4]);
     r[1] = "";
     r[2] = 0;
+    msg = "✓ " + r[0] + " validé · prochain : " + fmt(r[3]);
   } else {
     var k = s.pet + i;
     s.done[k] = !s.done[k];
+    if (s.done[k]) msg = "✓ " + r[0] + " marqué comme fait";
   }
   render();
+  if (msg) showToast(msg);
 }
 
 function undo(i) {
@@ -1468,13 +1554,16 @@ function addRem() {
 function home(p) {
   var remHtml = p.rem.length ? p.rem.map(function(r, i) {
     var k = s.pet + i, d = s.done[k];
-    return '<div class="row' + (d ? " done" : "") + '">' +
+    var fresh = !!(r[5] && r[5].day === iso());
+    var okRow = d || fresh;
+    return '<div class="row' + (d ? " done" : "") + (okRow ? " okrow" : "") + '">' +
       '<div class="t"><b>' + esc(r[0]) + '</b>' +
-      '<div class="d' + (r[2] && !d ? " u" : "") + '">' + (d ? "Fait ✓" : due(r, i)) + '</div>' +
+      (fresh ? '<div class="okmsg">✓ Fait aujourd’hui</div>' : '') +
+      '<div class="d' + (r[2] && !okRow ? " u" : "") + '">' + (d ? "Fait ✓" : (fresh ? "Prochain rappel : " : "") + due(r, i)) + '</div>' +
       '<div>' + fsel(r, i) + ' <button class="lk del" onclick="delRem(' + i + ')">Supprimer</button></div>' +
       (r[5] ? '<div><button class="lk" onclick="undo(' + i + ')">↩ Annuler la validation du ' + r[5].l + '</button></div>' : '') +
       '</div>' +
-      '<button class="ok' + (d ? " d" : "") + '" aria-label="Marquer comme fait" onclick="tick(' + i + ')">✓</button>' +
+      '<button class="ok' + (okRow ? " d" : "") + '" aria-label="' + (okRow ? "Annuler la validation" : "Marquer comme fait") + '" onclick="tick(' + i + ')">✓</button>' +
       '</div>';
   }).join("") : '<div class="sub">Aucun rappel programmé.</div>';
 
@@ -1886,28 +1975,18 @@ function accountView() {
       '<div class="sub" style="margin:4px 0 10px">' + esc(sbUser.email) + '</div>' +
       (syncMsg ? '<div class="sub" style="margin-bottom:8px">' + esc(syncMsg) + '</div>' : '') +
       '<div class="grid2"><button class="btn alt" onclick="pullFromCloud(false)">🔄 Synchroniser</button>' +
-      '<button class="btn warn" onclick="handleSignOut()">Déconnexion</button></div></div>';
+      '<button class="btn warn" onclick="handleSignOut()">Déconnexion</button></div></div>' + deleteAccountHtml();
   } else if (!sbOk(sbCfg)) {
     authBlock = '<div class="card"><b>Compte indisponible</b><div class="sub">Le service de synchronisation n’est pas encore activé. Vos données restent enregistrées sur ce téléphone.</div></div>';
   } else {
-    authBlock =
-      '<div class="card">' +
-      '<div style="display:flex;gap:8px;margin-bottom:12px">' +
-      '<button class="chip' + (authMode === "login" ? " on" : "") + '" onclick="authMode=\'login\';authError=\'\';authNotice=\'\';render()">Connexion</button>' +
-      '<button class="chip' + (authMode === "register" ? " on" : "") + '" onclick="authMode=\'register\';authError=\'\';authNotice=\'\';render()">Créer un compte</button>' +
-      '</div>' +
-      '<label class="sub" for="auth_email">Adresse e-mail</label>' +
-      '<input class="in" id="auth_email" type="email" autocomplete="email" placeholder="vous@exemple.fr">' +
-      '<label class="sub" for="auth_pass">Mot de passe (6 caractères min.)</label>' +
-      '<input class="in" id="auth_pass" type="password" autocomplete="' + (authMode === "register" ? "new-password" : "current-password") + '" placeholder="••••••••">' +
-      '<button class="btn" onclick="handleAuthSubmit(authMode)">' + (authMode === "register" ? "Créer mon compte" : "Me connecter") + '</button>' +
-      '</div>' +
-      '<div class="sub">Un compte permet de retrouver vos animaux sur tous vos appareils.</div>';
+    authBlock = authCardHtml() + '<div class="sub">Un compte permet de retrouver vos animaux sur tous vos appareils.</div>';
   }
   return '<h1>Mon espace</h1>' +
     (authError ? '<div class="msg-err">' + esc(authError) + '</div>' : '') +
     (authNotice ? '<div class="msg-ok">' + esc(authNotice) + '</div>' : '') +
     authBlock +
+    '<h2>Confidentialité</h2><div class="card"><button class="btn alt" onclick="openPriv()">Lire la politique de confidentialité</button></div>' +
+    '<h2>Affichage</h2>' + displayCardHtml() +
     '<h2>Notifications</h2>' +
     '<div class="card"><div class="sub" style="margin-bottom:8px">Vérifiez que les rappels peuvent vous alerter sur ce téléphone.</div>' +
     '<button class="btn alt" onclick="testNotif()">🔔 Envoyer une notification test</button>' +
@@ -2179,11 +2258,245 @@ async function doSyncNotifs() {
   } catch (e) {}
 }
 
+// --- ÉCRAN D'ACCUEIL (connexion facultative) ET AFFICHAGE CONFORT ---
+var welcomeDone = false, disp = { comfort: 0, contrast: 0 };
+try { welcomeDone = localStorage.getItem("pattes-welcome") === "1"; } catch (e) {}
+function markWelcome() { welcomeDone = true; try { localStorage.setItem("pattes-welcome", "1"); } catch (e) {} }
+function needWelcome() {
+  if (welcomeDone) return false;
+  if (sbUser) { markWelcome(); return false; }
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) return false;
+    }
+  } catch (e) {}
+  return true;
+}
+function skipWelcome() { markWelcome(); authError = ""; authNotice = ""; render(); window.scrollTo(0, 0); }
+function applyDisp() {
+  try {
+    var c = document.documentElement.classList;
+    c.toggle("comfort", !!disp.comfort);
+    c.toggle("contrast", !!disp.contrast);
+  } catch (e) {}
+}
+function loadDisp() {
+  try {
+    var d = JSON.parse(localStorage.getItem("pattes-display") || "{}");
+    disp.comfort = d.comfort ? 1 : 0;
+    disp.contrast = d.contrast ? 1 : 0;
+  } catch (e) {}
+  applyDisp();
+}
+function toggleDisp(k) {
+  disp[k] = disp[k] ? 0 : 1;
+  try { localStorage.setItem("pattes-display", JSON.stringify(disp)); } catch (e) {}
+  applyDisp();
+  render();
+}
+function displayCardHtml() {
+  function row(label, k) {
+    return '<div class="tog"><span>' + label + '</span><button class="sw' + (disp[k] ? " on" : "") + '" role="switch" aria-checked="' + (disp[k] ? "true" : "false") + '" aria-label="' + label + '" onclick="toggleDisp(\'' + k + '\')"></button></div>';
+  }
+  return '<div class="card">' + row("Texte et boutons plus grands", "comfort") + row("Contraste renforcé", "contrast") + '</div>';
+}
+function welcomeView() {
+  return '<div style="text-align:center;margin:10px 0 18px"><div style="font-size:56px">🐾</div><h1>Bienvenue sur Pattes</h1>' +
+    '<div class="sub">Le carnet de santé de votre compagnon</div></div>' +
+    (authError ? '<div class="msg-err">' + esc(authError) + '</div>' : '') +
+    (authNotice ? '<div class="msg-ok">' + esc(authNotice) + '</div>' : '') +
+    authCardHtml() +
+    '<button class="btn alt" onclick="skipWelcome()">Continuer sans compte</button>' +
+    '<div class="sub" style="text-align:center;margin:8px 0 18px">Sans compte, vos données restent sur ce téléphone et ne sont pas synchronisées. Vous pourrez créer un compte plus tard, dans « Mon espace ».</div>' +
+    '<div class="sub" style="margin-bottom:4px"><b>Affichage</b></div>' + displayCardHtml();
+}
+
+// --- SUPPRESSION DE COMPTE ---
+function deleteAccountHtml() {
+  if (!s.delAcct) {
+    return '<button class="chip sm" style="margin:10px 0 4px;color:var(--warn)" onclick="s.delAcct=1;s.delErr=\'\';render()">Supprimer mon compte…</button>';
+  }
+  return '<div class="card" style="border:2px solid var(--warn);margin-top:12px"><b>Supprimer votre compte ?</b>' +
+    '<div class="sub" style="margin:6px 0 10px">Votre compte et toutes vos données enregistrées en ligne (animaux, carnet, rappels, photos) seront supprimés définitivement. Cette action est irréversible.</div>' +
+    '<div class="tog"><span>Effacer aussi les données de ce téléphone</span><button class="sw' + (s.delWipe ? " on" : "") + '" role="switch" aria-checked="' + (s.delWipe ? "true" : "false") + '" aria-label="Effacer aussi les données de ce téléphone" onclick="s.delWipe=!s.delWipe;render()"></button></div>' +
+    '<label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" style="width:22px;height:22px;flex:none"' + (s.delChk ? ' checked' : '') + ' onchange="s.delChk=this.checked"> <span>Je comprends que cette suppression est définitive.</span></label>' +
+    (s.delErr ? '<div class="msg-err">' + esc(s.delErr) + '</div>' : '') +
+    '<div class="grid2"><button class="btn alt" onclick="s.delAcct=0;s.delChk=false;s.delErr=\'\';render()">Annuler</button>' +
+    '<button class="btn warn"' + (s.delBusy ? ' disabled' : '') + ' onclick="confirmDelAcct()">' + (s.delBusy ? "Suppression…" : "Supprimer définitivement") + '</button></div></div>';
+}
+
+async function confirmDelAcct() {
+  if (s.delBusy) return;
+  if (!s.delChk) { s.delErr = "Cochez la case pour confirmer la suppression."; render(); return; }
+  if (!sbClient || !sbUser) { s.delErr = "Vous devez être connecté pour supprimer votre compte."; render(); return; }
+  s.delBusy = true; s.delErr = ""; render();
+  try {
+    clearTimeout(syncTimer);
+    var res = await sbClient.rpc("delete_my_account");
+    if (res.error) throw res.error;
+    try { await sbClient.auth.signOut(); } catch (e) {}
+    try { Object.keys(localStorage).forEach(function(k) { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+    var wipe = !!s.delWipe;
+    sbUser = null; syncStatus = "local"; syncMsg = "";
+    s.delAcct = 0; s.delChk = false; s.delWipe = false; s.delBusy = false;
+    if (wipe) { P = {}; s.pet = ""; s.done = {}; s.tab = "home"; }
+    authNotice = "Votre compte et vos données en ligne ont été supprimés." + (wipe ? " Les données de ce téléphone ont aussi été effacées." : " Vos données restent disponibles sur ce téléphone.");
+    render();
+  } catch (e) {
+    s.delBusy = false;
+    var m = (e && e.message) ? e.message : String(e);
+    s.delErr = (e && (e.code === "PGRST202" || /delete_my_account/.test(m)))
+      ? "La suppression n’est pas encore activée sur le serveur. Votre compte n’a pas été supprimé."
+      : "La suppression a échoué : " + m + ". Votre compte n’a pas été supprimé.";
+    render();
+  }
+}
+
+// --- CONNEXION : mot de passe oublié, affichage du mot de passe, retour visuel, politique de confidentialité ---
+var authEmailKeep = "";
+var LEGAL = {
+  editeur: "Julien Bodoux",
+  contact: "À COMPLÉTER : adresse e-mail de contact",
+  hebergement: "À COMPLÉTER : région du projet Supabase (par exemple Union européenne)",
+  maj: "22 décembre 2026"
+};
+function keepEmail() { var e = $("auth_email"); if (e) authEmailKeep = e.value.trim(); }
+function setAuthMode(m) { keepEmail(); authMode = m; authError = ""; authNotice = ""; render(); }
+function setAuthBusy(on, mode) {
+  try {
+    var b = $("auth_btn");
+    if (!b || !on) return;
+    b.disabled = true;
+    b.textContent = "⏳ " + (mode === "register" ? "Création du compte…" : mode === "forgot" ? "Envoi du code…" : mode === "reset" ? "Enregistrement…" : "Connexion en cours…");
+  } catch (e) {}
+}
+function friendlyAuthError(e) {
+  var m = (e && e.message) ? e.message : String(e || "");
+  var c = (e && (e.code || "")) + "";
+  if (/Invalid login credentials/i.test(m)) return "Adresse e-mail ou mot de passe incorrect.";
+  if (/expired|invalid/i.test(m) && /token|otp|code/i.test(m + c)) return "Code invalide ou expiré. Demandez un nouveau code.";
+  if (/rate limit|over_email_send_rate_limit|too many/i.test(m + c)) return "Trop de demandes pour le moment. Patientez quelques minutes avant de réessayer.";
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return "Pas de connexion internet. Vérifiez votre réseau puis réessayez.";
+  if (/already registered|already been registered/i.test(m)) return "Un compte existe déjà avec cette adresse e-mail.";
+  if (/at least 6 characters|weak_password/i.test(m + c)) return "Le mot de passe doit contenir au moins 6 caractères.";
+  if (/different from the old password|same_password/i.test(m + c)) return "Choisissez un mot de passe différent de l’ancien.";
+  if (/Email not confirmed/i.test(m)) return "Adresse e-mail non confirmée. Vérifiez votre boîte mail.";
+  return m || "Une erreur est survenue. Réessayez.";
+}
+function pwField(id, label, auto) {
+  return '<label class="sub" for="' + id + '">' + label + '</label>' +
+    '<div class="pwrow"><input class="in" id="' + id + '" type="password" autocomplete="' + auto + '" placeholder="••••••••">' +
+    '<button type="button" class="pweye" onclick="togglePw(\'' + id + '\',this)" aria-label="Afficher le mot de passe">👁</button></div>';
+}
+function togglePw(id, btn) {
+  var i = $(id);
+  if (!i) return;
+  var show = i.type === "password";
+  i.type = show ? "text" : "password";
+  btn.textContent = show ? "🙈" : "👁";
+  btn.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+}
+function authCardHtml() {
+  if (!sbOk(sbCfg)) {
+    return '<div class="card"><b>Compte indisponible</b><div class="sub">Le service de synchronisation n’est pas encore activé. Vos données restent enregistrées sur ce téléphone.</div></div>';
+  }
+  var em = esc(authEmailKeep || "");
+  var emailField = '<label class="sub" for="auth_email">Adresse e-mail</label>' +
+    '<input class="in" id="auth_email" type="email" autocomplete="email" placeholder="vous@exemple.fr" value="' + em + '">';
+  var privLink = '<div class="sub" style="text-align:center;margin:10px 0"><a href="#" onclick="openPriv();return false" style="color:var(--acc)">Politique de confidentialité</a></div>';
+  if (authMode === "forgot") {
+    return '<div class="card"><b>Mot de passe oublié</b>' +
+      '<div class="sub" style="margin:4px 0 10px">Indiquez votre adresse e-mail : nous vous enverrons un code pour choisir un nouveau mot de passe.</div>' +
+      emailField +
+      '<button class="btn" id="auth_btn" onclick="handleForgot()">Envoyer le code</button>' +
+      '<button class="chip" style="margin-top:10px" onclick="setAuthMode(\'login\')">← Retour à la connexion</button></div>';
+  }
+  if (authMode === "reset") {
+    return '<div class="card"><b>Nouveau mot de passe</b>' +
+      '<div class="sub" style="margin:4px 0 10px">Saisissez le code reçu par e-mail' + (em ? ' (' + em + ')' : '') + ', puis votre nouveau mot de passe.</div>' +
+      '<label class="sub" for="auth_code">Code reçu par e-mail</label>' +
+      '<input class="in" id="auth_code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Code à 6 chiffres">' +
+      pwField("auth_pass", "Nouveau mot de passe (6 caractères min.)", "new-password") +
+      '<button class="btn" id="auth_btn" onclick="handleReset()">Enregistrer le mot de passe</button>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="chip" onclick="setAuthMode(\'forgot\')">Renvoyer un code</button>' +
+      '<button class="chip" onclick="setAuthMode(\'login\')">← Retour</button></div></div>';
+  }
+  var isReg = authMode === "register";
+  return '<div class="card">' +
+    '<div style="display:flex;gap:8px;margin-bottom:12px">' +
+    '<button class="chip' + (!isReg ? " on" : "") + '" onclick="setAuthMode(\'login\')">Connexion</button>' +
+    '<button class="chip' + (isReg ? " on" : "") + '" onclick="setAuthMode(\'register\')">Créer un compte</button>' +
+    '</div>' + emailField +
+    pwField("auth_pass", "Mot de passe (6 caractères min.)", isReg ? "new-password" : "current-password") +
+    '<button class="btn" id="auth_btn" onclick="handleAuthSubmit(authMode)">' + (isReg ? "Créer mon compte" : "Me connecter") + '</button>' +
+    (isReg ? '<div class="sub" style="margin-top:8px">En créant un compte, vous reconnaissez avoir pris connaissance de la politique de confidentialité.</div>'
+           : '<button class="chip" style="margin-top:10px" onclick="setAuthMode(\'forgot\')">Mot de passe oublié ?</button>') +
+    '</div>' + privLink;
+}
+async function handleForgot() {
+  authError = ""; authNotice = "";
+  var el = $("auth_email");
+  var email = el ? el.value.trim() : authEmailKeep;
+  authEmailKeep = email;
+  if (!email) { authError = "Indiquez votre adresse e-mail."; render(); return; }
+  setAuthBusy(true, "forgot");
+  if (!sbClient) { await initSupabase(); }
+  if (!sbClient) { authError = "Le service de compte est momentanément indisponible."; render(); return; }
+  try {
+    var r = await sbClient.auth.resetPasswordForEmail(email);
+    if (r.error) throw r.error;
+    authMode = "reset";
+    authNotice = "Si cette adresse correspond à un compte, un code vient d’être envoyé par e-mail. Pensez à regarder dans les courriers indésirables.";
+  } catch (e) { authError = friendlyAuthError(e); }
+  render();
+}
+async function handleReset() {
+  authError = ""; authNotice = "";
+  var code = $("auth_code") ? $("auth_code").value.replace(/\s/g, "") : "";
+  var pw = $("auth_pass") ? $("auth_pass").value : "";
+  if (!code || pw.length < 6) { authError = "Saisissez le code reçu et un nouveau mot de passe d’au moins 6 caractères."; render(); return; }
+  if (!sbClient) { authError = "Le service de compte est momentanément indisponible."; render(); return; }
+  setAuthBusy(true, "reset");
+  try {
+    var v = await sbClient.auth.verifyOtp({ email: authEmailKeep, token: code, type: "recovery" });
+    if (v.error) throw v.error;
+    var u = await sbClient.auth.updateUser({ password: pw });
+    if (u.error) throw u.error;
+    sbUser = (u.data && u.data.user) || (v.data && v.data.user) || sbUser;
+    authMode = "login";
+    await pullFromCloud(true);
+    authNotice = "Mot de passe modifié. Vous êtes connecté.";
+  } catch (e) { authError = friendlyAuthError(e); }
+  render();
+}
+function openPriv() { s.priv = 1; render(); window.scrollTo(0, 0); }
+function privacyView() {
+  function sec(t, b) { return '<div class="card"><b>' + t + '</b><div style="margin-top:6px;line-height:1.5">' + b + '</div></div>'; }
+  return '<button class="chip" onclick="s.priv=0;render();window.scrollTo(0,0)">← Retour</button>' +
+    '<h1 style="margin:12px 0 4px">Politique de confidentialité</h1>' +
+    '<div class="sub" style="margin-bottom:12px">Dernière mise à jour : ' + esc(LEGAL.maj) + '</div>' +
+    sec("Qui est responsable ?", "Pattes est éditée par " + esc(LEGAL.editeur) + ". Pour toute question sur vos données : " + esc(LEGAL.contact) + ".") +
+    sec("Si vous n’avez pas de compte", "Tout ce que vous saisissez (animaux, soins, rappels, photos, notes) reste enregistré sur votre téléphone. Rien ne nous est transmis.") +
+    sec("Si vous créez un compte", "Nous conservons votre adresse e-mail, votre mot de passe (sous une forme protégée que nous ne pouvons pas lire) et une copie en ligne de vos fiches : animaux, carnet, rappels, notes, photos et coordonnées que vous avez saisies. Cela permet de les retrouver sur plusieurs appareils.") +
+    sec("Pourquoi ces données ?", "Uniquement pour faire fonctionner votre compte et la synchronisation, et pour sécuriser l’accès. Le fondement est le service que vous demandez en créant un compte.") +
+    sec("Ce que nous ne faisons pas", "Pas de publicité, pas de revente de données, pas de suivi à des fins publicitaires ou statistiques, pas de localisation.") +
+    sec("Où sont-elles hébergées ?", "Les données du compte sont hébergées par notre prestataire technique Supabase. Localisation : " + esc(LEGAL.hebergement) + ".") +
+    sec("Les notifications de rappel", "Les rappels sont programmés sur votre téléphone. Aucune donnée n’est envoyée pour cela.") +
+    sec("Combien de temps ?", "Tant que votre compte existe. Si vous le supprimez (Mon espace, Supprimer mon compte), vos données en ligne sont effacées. Les données de votre téléphone restent jusqu’à leur effacement ou la désinstallation de l’application.") +
+    sec("Vos droits", "Vous pouvez consulter et modifier vos fiches dans l’application, récupérer vos données dans un fichier (Mon espace, Sauvegarde sur fichier), supprimer votre compte, ou vous opposer à un traitement ou en demander la limitation en nous écrivant. Nous répondons dans un délai d’un mois. Vous pouvez aussi saisir la CNIL (www.cnil.fr).") +
+    sec("Un conseil", "Les photos d’ordonnances ou de documents peuvent contenir votre nom ou votre adresse. N’ajoutez que ce qui est utile.") +
+    sec("Modifications", "Cette politique peut évoluer. La date de mise à jour est indiquée en haut de cette page.");
+}
+
 function render() {
   save();
   var p = P[s.pet];
   var content = "";
-  if (s.tab === "account") {
+  if (s.priv) {
+    content = privacyView();
+  } else if (needWelcome()) {
+    content = welcomeView();
+  } else if (s.tab === "account") {
     content = accountView();
   } else if (!p || s.tab === "add" || s.tab === "edit") {
     content = petForm();
@@ -2206,7 +2519,7 @@ function render() {
   var topBadge = badgeHtml().replace('class="badge', 'id="top_badge" class="badge');
 
   $("app").innerHTML =
-    '<div class="top"><h1>🐾 Pattes</h1>' + (sbUser && syncStatus === "syncing" ? '<span class="badge sync">⏳ Sync…</span>' : '') + '</div>' +
+    (needWelcome() ? '' : '<div class="top"><h1>🐾 Pattes</h1>' + (sbUser && syncStatus === "syncing" ? '<span class="badge sync">⏳ Sync…</span>' : '') + '</div>') +
     content + modal;
   collapsify();
 
@@ -2220,9 +2533,11 @@ function render() {
     var active = s.tab == t[0] || (s.tab == "finder" && t[0] == "share");
     return '<button class="' + (active ? "on" : "") + '" onclick="go(\'' + t[0] + '\')"><span>' + t[1] + '</span>' + t[2] + '</button>';
   }).join("");
+  try { $("tabs").parentNode.style.display = needWelcome() ? "none" : ""; } catch (e) {}
 }
 
 try {
+  loadDisp();
   load();
   render();
   initSupabase();
