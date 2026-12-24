@@ -179,6 +179,12 @@ html.contrast .ok.d{background:#0b5c2b;border-color:#0b5c2b}
 .pwrow .in{padding-right:54px}
 .pweye{position:absolute;right:4px;top:calc(50% - 4px);transform:translateY(-50%);width:46px;height:42px;border:0;background:none;font-size:20px;cursor:pointer}
 .btn[disabled]{opacity:.65}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.chips.scroll .chip{flex:none;white-space:nowrap}
+.chip.lit{border-style:dashed}
+.sibrow{display:flex;align-items:center;gap:10px;padding:8px 0}
+.sibrow input{width:22px;height:22px;flex:none}
+.toastbtn{margin-left:10px;border:0;border-radius:99px;padding:6px 12px;background:#fff;color:#1f8a4c;font-weight:700;font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1071,6 +1077,12 @@ function buildVetDossierText(p) {
     "Traitements de fond : " + (p.meds || "Aucun")
   ];
 
+  var prodLines = productLines(p);
+  if (prodLines.length) {
+    lines.push("\n🧴 PRODUITS UTILISÉS (vermifuge, anti-puces, autres) :");
+    prodLines.forEach(function(l) { lines.push("• " + l); });
+  }
+
   var activeRx = p.vetRx.filter(function(r) { return r.active; });
   if (activeRx.length) {
     lines.push("\n💊 ORDONNANCES / TRAITEMENTS EN COURS :");
@@ -1297,6 +1309,7 @@ function vetView(p) {
       : '<div class="sub">Aucun compte-rendu enregistré.</div>';
 
     subBody =
+      productsCardHtml(p) +
       '<h2>Synthèse prête pour le vétérinaire</h2>' +
       '<div class="card">' +
       '<div class="sub">Présentez cet écran en consultation ou transmettez-le avant le rendez-vous.</div>' +
@@ -1437,9 +1450,10 @@ function chart(a, m) {
 }
 
 function pets() {
-  return '<div class="chips">' +
-    Object.keys(P).map(function(k) {
-      return '<button class="chip' + (k == s.pet ? " on" : "") + '" onclick="pick(\'' + k + '\')">' + P[k].e + " " + esc(P[k].n) + '</button>';
+  var keys = orderedKeys();
+  return '<div class="chips' + (keys.length > 5 ? ' scroll' : '') + '">' +
+    keys.map(function(k) {
+      return '<button class="chip' + (k == s.pet ? " on" : "") + (litterMates(k).length ? " lit" : "") + '" onclick="pick(\'' + k + '\')">' + P[k].e + " " + esc(P[k].n) + '</button>';
     }).join("") +
     '<button class="chip" onclick="openForm(\'add\')">＋ Animal</button>' +
     '</div>';
@@ -1495,14 +1509,15 @@ function nxt(f) {
 
 function setf(i, v) { P[s.pet].rem[i][4] = v; render(); }
 
-function showToast(msg) {
+function showToast(msg, actLabel, actCode) {
   try {
     var t = document.createElement("div");
     t.className = "toast";
-    t.innerHTML = msg;
+    t.innerHTML = msg + (actLabel ? ' <button class="toastbtn" onclick="' + actCode + '">' + actLabel + '</button>' : '');
     document.body.appendChild(t);
-    setTimeout(function() { t.classList.add("out"); }, 2400);
-    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 2900);
+    var life = actLabel ? 7000 : 2400;
+    setTimeout(function() { t.classList.add("out"); }, life);
+    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, life + 500);
   } catch (e) {}
 }
 
@@ -1511,8 +1526,9 @@ function tick(i) {
   if (r[4]) {
     if (r[5] && r[5].day === iso()) { undo(i); return; }
     var id = Date.now();
-    r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl(), day: iso() };
-    p.log.unshift(["✅", r[0], lf(), "Soin validé", id, ""]);
+    r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl(), day: iso(), p7: r[7] || null };
+    p.log.unshift(["✅", logTitle(r), lf(), logDetail(r), id, ""]);
+    r[7] = { d: lf(), kg: lastKg(p) };
     r[3] = nxt(r[4]);
     r[1] = "";
     r[2] = 0;
@@ -1523,13 +1539,17 @@ function tick(i) {
     if (s.done[k]) msg = "✓ " + r[0] + " marqué comme fait";
   }
   render();
-  if (msg) showToast(msg);
+  var nm = r[4] ? litterMates(s.pet).length : 0;
+  if (msg) {
+    if (nm) showToast(msg, "Appliquer aux " + nm + " autre" + (nm > 1 ? "s" : ""), "applyLitterRem(" + i + ")");
+    else showToast(msg);
+  }
 }
 
 function undo(i) {
   var p = P[s.pet], r = p.rem[i], u = r[5];
   if (!u) return;
-  r[3] = u.d; r[1] = u.t; r[2] = u.u;
+  r[3] = u.d; r[1] = u.t; r[2] = u.u; r[7] = u.p7 || null;
   p.log = p.log.filter(function(l) { return l[4] !== u.id; });
   r[5] = null;
   render();
@@ -1546,7 +1566,7 @@ function addRem() {
   var freq = $("nr_f").value;
   if (!title) return;
   var urgent = date ? ((new Date(date) - new Date(iso())) / 864e5 <= 7 ? 1 : 0) : 0;
-  P[s.pet].rem.push([esc(title), "", urgent, date, freq]);
+  P[s.pet].rem.push([esc(title), "", urgent, date, freq, null, readRemOpts("nr")]);
   s.addRemOpen = false;
   render();
 }
@@ -1560,6 +1580,7 @@ function home(p) {
       '<div class="t"><b>' + esc(r[0]) + '</b>' +
       (fresh ? '<div class="okmsg">✓ Fait aujourd’hui</div>' : '') +
       '<div class="d' + (r[2] && !okRow ? " u" : "") + '">' + (d ? "Fait ✓" : (fresh ? "Prochain rappel : " : "") + due(r, i)) + '</div>' +
+      remMetaHtml(r, i) +
       '<div>' + fsel(r, i) + ' <button class="lk del" onclick="delRem(' + i + ')">Supprimer</button></div>' +
       (r[5] ? '<div><button class="lk" onclick="undo(' + i + ')">↩ Annuler la validation du ' + r[5].l + '</button></div>' : '') +
       '</div>' +
@@ -1573,7 +1594,7 @@ function home(p) {
       '<label class="sub">Échéance</label><input class="in" id="nr_d" type="date">' +
       '<label class="sub">Répétition</label><select class="in" id="nr_f">' +
       FQ.map(function(o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join("") +
-      '</select>' +
+      '</select>' + remOptsFields("nr", null) +
       '<div class="grid2"><button class="btn alt" onclick="s.addRemOpen=false;render()">Annuler</button><button class="btn" onclick="addRem()">Enregistrer</button></div></div>'
     : '<button class="btn alt" onclick="s.addRemOpen=true;render()">＋ Ajouter un rappel</button>';
 
@@ -1586,7 +1607,7 @@ function home(p) {
     '<button class="chip sm" onclick="openForm(\'edit\')">✏️ Modifier</button>' +
     '</div>' +
     '<div class="sub">' + esc(speciesLabel(p)) + (p.sex ? ' · ' + esc(p.sex) : '') + '</div>' +
-    '<div class="sub">Puce : ' + esc(p.chip || "non renseignée") + '</div>' +
+    '<div class="sub">Puce : ' + esc(p.chip || "non renseignée") + '</div>' + litterLine(s.pet) +
     '</div></div>' +
 
     '<h2>Rappels & soins à venir</h2>' +
@@ -1632,10 +1653,19 @@ function saveLogEntry() {
   var formattedDate = dateVal
     ? new Date(dateVal).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })
     : lf();
-  P[s.pet].log.unshift([icons[type] || "📋", esc(title), formattedDate, esc(detail || type), Date.now(), s.tempDocPhoto || ""]);
+  var entry = [icons[type] || "📋", esc(title), formattedDate, esc(detail || type), Date.now(), s.tempDocPhoto || ""];
+  P[s.pet].log.unshift(entry);
+  var applied = 0;
+  Array.prototype.slice.call(document.querySelectorAll(".lgsib")).forEach(function(c, j) {
+    if (c.checked && P[c.value]) {
+      P[c.value].log.unshift([entry[0], entry[1], entry[2], entry[3], Date.now() + j + 1, ""]);
+      applied++;
+    }
+  });
   s.addLogOpen = false;
   s.tempDocPhoto = "";
   render();
+  if (applied) showToast("✓ Soin ajouté aussi à " + applied + (applied > 1 ? " autres animaux" : " autre animal"));
 }
 
 function delLog(idx) {
@@ -1659,6 +1689,7 @@ function carnet(p) {
       '<input type="file" accept="image/*" capture="environment" onchange="handleDocPhoto(this)" style="font-size:13px">' +
       (s.tempDocPhoto ? '<img class="thumb" src="' + s.tempDocPhoto + '" alt="Aperçu">' : '') +
       '</div>' +
+      sibBoxHtml() +
       '<div class="grid2"><button class="btn alt" onclick="s.addLogOpen=false;s.tempDocPhoto=\'\';render()">Annuler</button><button class="btn" onclick="saveLogEntry()">Enregistrer</button></div>' +
       '</div>'
     : '<button class="btn" onclick="s.addLogOpen=true;s.tempDocPhoto=\'\';render()">＋ Ajouter un soin / une ordonnance</button>';
@@ -1810,6 +1841,7 @@ function openForm(mode) {
       vetEmail: p.vetEmail || "", vetAddr: p.vetAddr || "",
       food: p.food || "", meds: p.meds || "", allergies: p.allergies || "", note: p.note || ""
     };
+    s.f.litterRef = litterMates(s.pet)[0] || "";
     s.tempPhoto = p.photo || ""; s.breedMatches = []; s.breedStatus = "";
   } else {
     s.f = { spType: "Chat" };
@@ -1881,6 +1913,7 @@ function petForm() {
     '<div>' + fld("Sexe / Stérilisation", "asex", "text", f.sex, "Ex : Mâle stérilisé") + '</div>' +
     '</div>' +
 
+    litterField(f) +
     fld("Numéro de puce / tatouage", "ac", "text", f.chip, "Ex : 250 268...") +
     (!isEdit ? fld("Poids actuel en kg (facultatif)", "aw", "text", f.w, "Ex : 4,5") : '') +
     '</div>' +
@@ -1899,6 +1932,7 @@ function petForm() {
     fld("Allergies / Intolérances", "aall", "text", f.allergies, "Ex : Aucune") +
     '<label class="sub" for="anote">Notes & comportement</label>' +
     '<textarea class="in" id="anote" placeholder="Habitudes, caractère, consignes pet-sitter...">' + esc(f.note || "") + '</textarea>' +
+    (!isEdit ? '<label class="sibrow"><input type="checkbox" id="anext"' + (f.next ? ' checked' : '') + '> <span>Ajouter ensuite un autre animal de la même portée</span></label>' : '') +
     (s.err ? '<div class="d u" style="margin-bottom:8px">' + s.err + '</div>' : '') +
     '<button class="btn" onclick="savePetForm()">' + (isEdit ? 'Enregistrer les modifications' : 'Créer la fiche') + '</button>' +
     '</div>';
@@ -1921,6 +1955,9 @@ function savePetForm() {
   var meds = g("ameds");
   var allergies = g("aall");
   var note = g("anote");
+  var litterRef = g("alit");
+  var nextEl = document.getElementById("anext");
+  var wantsNext = !!(nextEl && nextEl.checked);
 
   if (!n) {
     s.err = "Indiquez le nom de l’animal.";
@@ -1936,9 +1973,11 @@ function savePetForm() {
     p.chip = chip || "non renseignée"; p.photo = s.tempPhoto;
     p.vet = vet; p.vetClinic = vetClinic; p.vetPhone = vetPhone; p.vetEmail = vetEmail; p.vetAddr = vetAddr;
     p.food = food; p.meds = meds; p.allergies = allergies; p.note = note;
+    setLitter(s.pet, litterRef, false);
   } else {
     var w = parseFloat(g("aw").replace(",", "."));
     var k = "p" + Date.now();
+    while (P[k]) { k += "x"; }
     P[k] = {
       n: n, e: emoji, spType: spType, breed: breed, birth: birth, sex: sex,
       photo: s.tempPhoto,
@@ -1955,6 +1994,16 @@ function savePetForm() {
       food: food, meds: meds, allergies: allergies, note: note
     };
     s.pet = k;
+    setLitter(k, litterRef, wantsNext);
+    if (wantsNext) {
+      s.tab = "add"; s.err = "";
+      s.f = { spType: spType, breed: breed, birth: birth, litterRef: k, next: true, vet: vet, vetClinic: vetClinic, vetPhone: vetPhone, vetEmail: vetEmail, vetAddr: vetAddr, food: food, meds: meds, allergies: allergies };
+      s.tempPhoto = ""; s.breedMatches = []; s.breedStatus = "";
+      render();
+      window.scrollTo(0, 0);
+      showToast("✓ " + esc(n) + " ajouté · vous pouvez saisir le suivant");
+      return;
+    }
   }
 
   s.tab = "home";
@@ -2121,6 +2170,7 @@ function pick(k) {
   s.alertPosterUrl = "";
   s.del = 0;
   s.ed = -1;
+  s.remEdit = -1;
   s.addRemOpen = false;
   s.addLogOpen = false;
   render();
@@ -2232,20 +2282,28 @@ async function doSyncNotifs() {
       (p.rem || []).forEach(function(r, i) {
         var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r[3] || "");
         if (!m || s.done[k + i]) return;
+        var o = r[6] || null;
+        var tm = /^(\d{2}):(\d{2})$/.exec(o && o.t ? o.t : "09:00") || ["", "09", "00"];
+        var hh = +tm[1], mm = +tm[2];
         var base = notifBase(k, i) * 2;
-        var day = new Date(+m[1], +m[2] - 1, +m[3], 9, 0, 0);
-        var eve = new Date(+m[1], +m[2] - 1, +m[3] - 1, 18, 0, 0);
+        var day = new Date(+m[1], +m[2] - 1, +m[3], hh, mm, 0);
+        // anciens rappels (sans réglage) : alerte la veille à 18 h ; sinon alerte choisie, à la même heure
+        var adv = o ? (o.adv || 0) : 1;
+        var advAt = o ? new Date(+m[1], +m[2] - 1, +m[3] - adv, hh, mm, 0) : new Date(+m[1], +m[2] - 1, +m[3] - 1, 18, 0, 0);
         var name = String(p.n).replace(/&amp;/g, "&");
         var label = String(r[0]).replace(/&amp;/g, "&");
+        var body = label + (o && o.prod ? " · " + o.prod + (o.dose ? " (" + o.dose + ")" : "") : "");
         if (day > now) {
-          list.push({ id: base, title: "🐾 " + name, body: label + " : c’est pour aujourd’hui", schedule: { at: day, allowWhileIdle: true } });
+          list.push({ id: base, title: "🐾 " + name, body: body + " : c’est pour aujourd’hui", schedule: { at: day, allowWhileIdle: true } });
         } else if (+m[1] === now.getFullYear() && +m[2] - 1 === now.getMonth() && +m[3] === now.getDate()) {
-          // échéance aujourd'hui mais 9 h déjà passées : une seule notification, dans une minute
-          var lk = k + "|" + i + "|" + r[3], t = lateMap[lk];
+          // échéance aujourd'hui mais l'heure est déjà passée : une seule notification, dans une minute
+          var lk = k + "|" + i + "|" + r[3] + "|" + hh + ":" + mm, t = lateMap[lk];
           if (!t) { t = Date.now() + 60000; lateMap[lk] = t; lateChanged = true; }
-          if (t > Date.now()) list.push({ id: base, title: "🐾 " + name, body: label + " : c’est pour aujourd’hui", schedule: { at: new Date(t), allowWhileIdle: true } });
+          if (t > Date.now()) list.push({ id: base, title: "🐾 " + name, body: body + " : c’est pour aujourd’hui", schedule: { at: new Date(t), allowWhileIdle: true } });
         }
-        if (eve > now) list.push({ id: base + 1, title: "🐾 " + name, body: label + " : c’est demain", schedule: { at: eve, allowWhileIdle: true } });
+        if (adv > 0 && advAt > now) {
+          list.push({ id: base + 1, title: "🐾 " + name, body: body + " : " + (adv === 1 ? "c’est demain" : "dans " + adv + " jours"), schedule: { at: advAt, allowWhileIdle: true } });
+        }
       });
     });
     if (lateChanged) { try { localStorage.setItem("pattes-late", JSON.stringify(lateMap)); } catch (e) {} }
@@ -2486,6 +2544,163 @@ function privacyView() {
     sec("Vos droits", "Vous pouvez consulter et modifier vos fiches dans l’application, récupérer vos données dans un fichier (Mon espace, Sauvegarde sur fichier), supprimer votre compte, ou vous opposer à un traitement ou en demander la limitation en nous écrivant. Nous répondons dans un délai d’un mois. Vous pouvez aussi saisir la CNIL (www.cnil.fr).") +
     sec("Un conseil", "Les photos d’ordonnances ou de documents peuvent contenir votre nom ou votre adresse. N’ajoutez que ce qui est utile.") +
     sec("Modifications", "Cette politique peut évoluer. La date de mise à jour est indiquée en haut de cette page.");
+}
+
+// --- PORTÉES (lien simple entre animaux) ---
+function litterMates(k) {
+  var p = P[k];
+  if (!p || !p.litter) return [];
+  return Object.keys(P).filter(function(x) { return x !== k && P[x].litter === p.litter; });
+}
+function orderedKeys() {
+  var seen = {}, out = [];
+  Object.keys(P).forEach(function(k) {
+    if (seen[k]) return;
+    seen[k] = 1; out.push(k);
+    litterMates(k).forEach(function(m) { if (!seen[m]) { seen[m] = 1; out.push(m); } });
+  });
+  return out;
+}
+function setLitter(k, ref, forceNew) {
+  var p = P[k];
+  if (!p) return;
+  if (ref && P[ref]) {
+    if (!P[ref].litter) P[ref].litter = "l" + Date.now();
+    p.litter = P[ref].litter;
+  } else if (forceNew) {
+    p.litter = "l" + Date.now();
+  } else {
+    delete p.litter;
+  }
+}
+function litterLine(k) {
+  var mates = litterMates(k);
+  if (!mates.length) return "";
+  var names = mates.slice(0, 4).map(function(m) { return esc(P[m].n); }).join(", ") + (mates.length > 4 ? "…" : "");
+  return '<div class="sub">Portée de ' + (mates.length + 1) + ' · avec ' + names + '</div>';
+}
+function litterField(f) {
+  var self = (s.tab === "edit") ? s.pet : "";
+  var seenL = {};
+  var keys = orderedKeys().filter(function(k) {
+    if (k === self) return false;
+    var l = P[k].litter;
+    if (l) { if (seenL[l]) return false; seenL[l] = 1; }
+    return true;
+  });
+  if (!keys.length) return "";
+  var ref = f.litterRef && P[f.litterRef] ? f.litterRef : "";
+  return '<label class="sub" for="alit">Portée (facultatif)</label><select class="in" id="alit"><option value="">Aucune, animal seul</option>' +
+    keys.map(function(k) {
+      var n = litterMates(k).filter(function(x) { return x !== self; }).length + 1;
+      var sel = ref && (ref === k || (P[k].litter && P[ref].litter === P[k].litter));
+      return '<option value="' + k + '"' + (sel ? " selected" : "") + '>Même portée que ' + esc(P[k].n) + (n > 1 ? ' (' + n + ' animaux)' : '') + '</option>';
+    }).join("") + '</select>';
+}
+function sibBoxHtml() {
+  var mates = litterMates(s.pet);
+  if (!mates.length) return "";
+  return '<div class="card" style="background:var(--bg)"><b>Appliquer aussi à la portée</b>' +
+    mates.map(function(k) {
+      return '<label class="sibrow"><input type="checkbox" class="lgsib" value="' + k + '" checked> <span>' + esc(P[k].n) + '</span></label>';
+    }).join("") + '</div>';
+}
+function applyLitterRem(i) {
+  var cur = P[s.pet] && P[s.pet].rem[i], n = 0;
+  if (!cur) return;
+  litterMates(s.pet).forEach(function(m) {
+    var pm = P[m];
+    for (var j = 0; j < pm.rem.length; j++) {
+      var r = pm.rem[j];
+      if (r[0] === cur[0] && r[4] && !(r[5] && r[5].day === iso())) {
+        var id = Date.now() + n * 10 + j + 1;
+        r[5] = { d: r[3] || "", t: r[1] || "", u: r[2] || 0, id: id, l: dl(), day: iso(), p7: r[7] || null };
+        pm.log.unshift(["✅", logTitle(r), lf(), logDetail(r), id, ""]);
+        r[7] = { d: lf(), kg: lastKg(pm) };
+        r[3] = nxt(r[4]); r[1] = ""; r[2] = 0; n++;
+        break;
+      }
+    }
+  });
+  try { Array.prototype.slice.call(document.querySelectorAll(".toast")).forEach(function(x) { if (x.parentNode) x.parentNode.removeChild(x); }); } catch (e) {}
+  render();
+  showToast("✓ " + cur[0] + " appliqué à " + n + (n > 1 ? " autres animaux" : " autre animal"));
+}
+
+// --- HEURE DES RAPPELS, ALERTE ANTICIPÉE ET PRODUITS UTILISÉS ---
+var ADV = [[0, "Non"], [1, "La veille"], [2, "2 jours avant"], [7, "1 semaine avant"]];
+function fmtTime(t) { return String(t || "09:00").replace(":", " h "); }
+function advText(a) { return a === 1 ? "alerte la veille" : "alerte " + a + " jours avant"; }
+function remOptsFields(pre, o) {
+  o = o || { t: "09:00", adv: 0, prod: "", dose: "" };
+  return '<label class="sub" for="' + pre + '_h">Heure du rappel</label>' +
+    '<input class="in" id="' + pre + '_h" type="time" value="' + esc(o.t || "09:00") + '">' +
+    '<label class="sub" for="' + pre + '_a">Prévenir aussi à l’avance</label>' +
+    '<select class="in" id="' + pre + '_a">' + ADV.map(function(a) { return '<option value="' + a[0] + '"' + (a[0] === (o.adv || 0) ? " selected" : "") + '>' + a[1] + '</option>'; }).join("") + '</select>' +
+    '<label class="sub" for="' + pre + '_p">Produit utilisé (facultatif)</label>' +
+    '<input class="in" id="' + pre + '_p" type="text" placeholder="Ex : Milbemax, Nexgard, Frontline…" value="' + esc(o.prod || "") + '">' +
+    '<label class="sub" for="' + pre + '_ds">Dose (facultatif)</label>' +
+    '<input class="in" id="' + pre + '_ds" type="text" placeholder="Ex : 1 comprimé, 1 pipette" value="' + esc(o.dose || "") + '">';
+}
+function readRemOpts(pre) {
+  var g = function(x) { var e = $(pre + "_" + x); return e && e.value ? String(e.value).trim() : ""; };
+  var t = g("h");
+  if (!/^\d{2}:\d{2}$/.test(t)) t = "09:00";
+  return { t: t, adv: parseInt(g("a"), 10) || 0, prod: g("p"), dose: g("ds") };
+}
+function remMetaHtml(r, i) {
+  if (s.remEdit === i) {
+    return '<div class="card" style="background:var(--bg);margin:6px 0">' + remOptsFields("re", r[6] || { t: "09:00", adv: 1, prod: "", dose: "" }) +
+      '<div class="grid2"><button class="btn alt" onclick="s.remEdit=-1;render()">Annuler</button><button class="btn" onclick="saveRemOpts(' + i + ')">Enregistrer</button></div></div>';
+  }
+  var o = r[6];
+  var line = o ? '🔔 ' + fmtTime(o.t) + (o.adv ? ' · ' + advText(o.adv) : '') : '🔔 9 h 00 · alerte la veille à 18 h 00';
+  var prod = (o && o.prod) ? ' · 💊 ' + esc(o.prod) + (o.dose ? ' (' + esc(o.dose) + ')' : '') : '';
+  return '<div class="d">' + line + prod + ' <button class="lk" onclick="s.remEdit=' + i + ';render()">modifier</button></div>';
+}
+function saveRemOpts(i) {
+  P[s.pet].rem[i][6] = readRemOpts("re");
+  s.remEdit = -1;
+  render();
+}
+function lastKg(p) { return p.kg && p.kg.length ? String(p.kg[p.kg.length - 1]).replace(".", ",") + " kg" : ""; }
+function logTitle(r) { var o = r[6]; return r[0] + (o && o.prod ? " · " + o.prod : ""); }
+function logDetail(r) { var o = r[6]; return "Soin validé" + (o && o.dose ? " · " + o.dose : ""); }
+function productLines(p) {
+  var out = [];
+  (p.rem || []).forEach(function(r) {
+    var o = r[6], last = r[7];
+    if (!(o && o.prod) && !last) return;
+    var l = String(r[0]).replace(/&amp;/g, "&") + " — " + (o && o.prod ? o.prod : "produit non renseigné") + (o && o.dose ? " (" + o.dose + ")" : "");
+    if (last) l += " · dernière prise : " + last.d + (last.kg ? " (" + last.kg + ")" : "");
+    if (r[3]) { try { l += " · prochaine : " + new Date(r[3]).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); } catch (e) {} }
+    out.push(l);
+  });
+  return out;
+}
+function productsText(p) {
+  var l = productLines(p);
+  return "Produits utilisés pour " + p.n + " :\n" + (l.length ? l.map(function(x) { return "• " + x; }).join("\n") : "Aucun produit renseigné.");
+}
+function copyProducts() {
+  var txt = productsText(P[s.pet]);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function() { showToast("✓ Liste copiée"); }).catch(function() {});
+  }
+}
+function shareProducts() {
+  var txt = productsText(P[s.pet]);
+  if (navigator.share) { navigator.share({ title: "Produits utilisés — " + P[s.pet].n, text: txt }).catch(function() {}); }
+  else { copyProducts(); }
+}
+function productsCardHtml(p) {
+  var l = productLines(p);
+  return '<h2>Produits utilisés</h2><div class="card">' +
+    (l.length
+      ? l.map(function(x) { return '<div class="row"><div class="t">' + esc(x) + '</div></div>'; }).join("") +
+        '<div class="grid2"><button class="btn alt" onclick="copyProducts()">📋 Copier la liste</button><button class="btn" onclick="shareProducts()">📤 Partager</button></div>'
+      : '<div class="sub">Aucun produit renseigné. Indiquez le nom du produit dans un rappel (Accueil, puis « modifier » sous le rappel) : la liste se remplit toute seule et sert à la pharmacie ou chez le vétérinaire.</div>') +
+    '</div>';
 }
 
 function render() {
