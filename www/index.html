@@ -185,6 +185,14 @@ html.contrast .ok.d{background:#0b5c2b;border-color:#0b5c2b}
 .sibrow{display:flex;align-items:center;gap:10px;padding:8px 0}
 .sibrow input{width:22px;height:22px;flex:none}
 .toastbtn{margin-left:10px;border:0;border-radius:99px;padding:6px 12px;background:#fff;color:#1f8a4c;font-weight:700;font:inherit;cursor:pointer}
+.rowtap{cursor:pointer}
+.modal.sheet{display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.55)}
+.sheetbox{background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:90vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+.sheethead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px 8px}
+.sheetbody{overflow-y:auto;padding:0 16px 8px;-webkit-overflow-scrolling:touch}
+.sheetfoot{padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.grp{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:16px 0 4px}
+html.contrast .sheetbox{border:3px solid #000}
 </style>
 </head>
 <body>
@@ -1577,12 +1585,10 @@ function home(p) {
     var fresh = !!(r[5] && r[5].day === iso());
     var okRow = d || fresh;
     return '<div class="row' + (d ? " done" : "") + (okRow ? " okrow" : "") + '">' +
-      '<div class="t"><b>' + esc(r[0]) + '</b>' +
+      '<div class="t rowtap" role="button" tabindex="0" onclick="openRem(' + i + ')">' +
+      '<b>' + esc(r[0]) + '</b>' +
       (fresh ? '<div class="okmsg">✓ Fait aujourd’hui</div>' : '') +
-      '<div class="d' + (r[2] && !okRow ? " u" : "") + '">' + (d ? "Fait ✓" : (fresh ? "Prochain rappel : " : "") + due(r, i)) + '</div>' +
-      remMetaHtml(r, i) +
-      '<div>' + fsel(r, i) + ' <button class="lk del" onclick="delRem(' + i + ')">Supprimer</button></div>' +
-      (r[5] ? '<div><button class="lk" onclick="undo(' + i + ')">↩ Annuler la validation du ' + r[5].l + '</button></div>' : '') +
+      '<div class="d' + (r[2] && !okRow ? " u" : "") + '">' + (d ? "Fait ✓" : "Prochain : " + nextLine(r)) + '</div>' +
       '</div>' +
       '<button class="ok' + (okRow ? " d" : "") + '" aria-label="' + (okRow ? "Annuler la validation" : "Marquer comme fait") + '" onclick="tick(' + i + ')">✓</button>' +
       '</div>';
@@ -1611,7 +1617,7 @@ function home(p) {
     '</div></div>' +
 
     '<h2>Rappels & soins à venir</h2>' +
-    '<div class="card">' + remHtml + addRemBox + '</div>' +
+    '<div class="card">' + remHtml + (p.rem.length ? '<div class="sub" style="margin:6px 0 8px">Touchez un rappel pour le modifier.</div>' : '') + addRemBox + '</div>' +
 
     '<h2>Suivi du poids</h2>' +
     '<div class="card">' +
@@ -2151,6 +2157,7 @@ function load() {
 }
 
 function go(t) {
+  s.remModal = -1;
   s.tab = t;
   s.addRemOpen = false;
   s.addLogOpen = false;
@@ -2171,6 +2178,7 @@ function pick(k) {
   s.del = 0;
   s.ed = -1;
   s.remEdit = -1;
+  s.remModal = -1;
   s.addRemOpen = false;
   s.addLogOpen = false;
   render();
@@ -2588,14 +2596,30 @@ function litterField(f) {
     if (l) { if (seenL[l]) return false; seenL[l] = 1; }
     return true;
   });
-  if (!keys.length) return "";
+  var sibBtn = self
+    ? '<button type="button" class="chip" style="margin:0 0 6px" onclick="addSibling()">＋ Ajouter un autre animal de la même portée</button><div class="sub" style="margin-bottom:12px">Enregistrez d’abord vos modifications de cette fiche.</div>'
+    : '';
+  if (!keys.length) return self ? '<label class="sub">Portée (facultatif)</label><div class="sub" style="margin:2px 0 8px">Aucun autre animal pour l’instant.</div>' + sibBtn : "";
   var ref = f.litterRef && P[f.litterRef] ? f.litterRef : "";
   return '<label class="sub" for="alit">Portée (facultatif)</label><select class="in" id="alit"><option value="">Aucune, animal seul</option>' +
     keys.map(function(k) {
       var n = litterMates(k).filter(function(x) { return x !== self; }).length + 1;
       var sel = ref && (ref === k || (P[k].litter && P[ref].litter === P[k].litter));
       return '<option value="' + k + '"' + (sel ? " selected" : "") + '>Même portée que ' + esc(P[k].n) + (n > 1 ? ' (' + n + ' animaux)' : '') + '</option>';
-    }).join("") + '</select>';
+    }).join("") + '</select>' + sibBtn;
+}
+function addSibling() {
+  var p = P[s.pet];
+  if (!p) return;
+  s.tab = "add"; s.err = "";
+  s.f = {
+    spType: p.spType || "Chat", breed: p.breed || "", birth: p.birth || "", litterRef: s.pet, next: false,
+    vet: p.vet || "", vetClinic: p.vetClinic || "", vetPhone: p.vetPhone || "", vetEmail: p.vetEmail || "", vetAddr: p.vetAddr || "",
+    food: p.food || "", meds: p.meds || "", allergies: p.allergies || ""
+  };
+  s.tempPhoto = ""; s.breedMatches = []; s.breedStatus = "";
+  render();
+  window.scrollTo(0, 0);
 }
 function sibBoxHtml() {
   var mates = litterMates(s.pet);
@@ -2629,7 +2653,7 @@ function applyLitterRem(i) {
 
 // --- HEURE DES RAPPELS, ALERTE ANTICIPÉE ET PRODUITS UTILISÉS ---
 var ADV = [[0, "Non"], [1, "La veille"], [2, "2 jours avant"], [7, "1 semaine avant"]];
-function fmtTime(t) { return String(t || "09:00").replace(":", " h "); }
+function fmtTime(t) { return String(t || "09:00").replace(/^0(\d)/, "$1").replace(":", " h "); }
 function advText(a) { return a === 1 ? "alerte la veille" : "alerte " + a + " jours avant"; }
 function remOptsFields(pre, o) {
   o = o || { t: "09:00", adv: 0, prod: "", dose: "" };
@@ -2703,6 +2727,80 @@ function productsCardHtml(p) {
     '</div>';
 }
 
+// --- LISTE DES RAPPELS ÉPURÉE + FENÊTRE DE RÉGLAGES ---
+function unesc(t) { return String(t == null ? "" : t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, "&"); }
+function nextLine(r) {
+  if (r[3]) {
+    var o = r[6], t = (o && o.t) ? o.t : "09:00";
+    var parts = fmt(r[3]).split(" · ");
+    return parts[0] + " à " + fmtTime(t) + (parts[1] ? " · " + parts[1] : "");
+  }
+  return r[1] || "date à définir";
+}
+function remWhenFields(pre, o) {
+  o = o || { t: "09:00", adv: 0 };
+  return '<label class="sub" for="' + pre + '_h">Heure du rappel</label>' +
+    '<input class="in" id="' + pre + '_h" type="time" value="' + esc(o.t || "09:00") + '">' +
+    '<label class="sub" for="' + pre + '_a">Prévenir aussi à l’avance</label>' +
+    '<select class="in" id="' + pre + '_a">' + ADV.map(function(a) { return '<option value="' + a[0] + '"' + (a[0] === (o.adv || 0) ? " selected" : "") + '>' + a[1] + '</option>'; }).join("") + '</select>';
+}
+function remProdFields(pre, o) {
+  o = o || { prod: "", dose: "" };
+  return '<label class="sub" for="' + pre + '_p">Produit utilisé (facultatif)</label>' +
+    '<input class="in" id="' + pre + '_p" type="text" placeholder="Ex : Milbemax, Nexgard, Frontline…" value="' + esc(o.prod || "") + '">' +
+    '<label class="sub" for="' + pre + '_ds">Dose (facultatif)</label>' +
+    '<input class="in" id="' + pre + '_ds" type="text" placeholder="Ex : 1 comprimé, 1 pipette" value="' + esc(o.dose || "") + '">';
+}
+function openRem(i) { s.remModal = i; render(); }
+function closeRem() { s.remModal = -1; render(); }
+function remModalHtml() {
+  var i = s.remModal;
+  if (!(i >= 0) || !P[s.pet] || !P[s.pet].rem[i]) return "";
+  var p = P[s.pet], r = p.rem[i];
+  var o = r[6] || { t: "09:00", adv: 1, prod: "", dose: "" };
+  var mates = litterMates(s.pet).length;
+  var actions = "";
+  if (r[5]) actions += '<button class="chip" onclick="undo(' + i + ');closeRem()">↩ Annuler la validation du ' + esc(r[5].l) + '</button> ';
+  if (mates && r[4]) actions += '<button class="chip" onclick="applyLitterRem(' + i + ');s.remModal=-1;render()">Valider aussi chez les ' + mates + ' autre' + (mates > 1 ? 's' : '') + ' de la portée</button> ';
+  actions += '<button class="chip" style="color:var(--warn)" onclick="delRemFromModal(' + i + ')">🗑 Supprimer ce rappel</button>';
+  return '<div class="modal sheet" onclick="closeRem()">' +
+    '<div class="sheetbox" role="dialog" aria-label="Réglages du rappel" onclick="event.stopPropagation()">' +
+    '<div class="sheethead"><b>Rappel · ' + esc(unesc(r[0])) + '</b><button class="chip sm" onclick="closeRem()" aria-label="Fermer">✕</button></div>' +
+    '<div class="sheetbody">' +
+    '<label class="sub" for="rm_t">Nom du rappel</label><input class="in" id="rm_t" type="text" value="' + esc(unesc(r[0])) + '">' +
+    '<div class="grp">Quand</div>' +
+    '<label class="sub" for="rm_d">Échéance</label><input class="in" id="rm_d" type="date" value="' + esc(r[3] || "") + '">' +
+    remWhenFields("rm", o) +
+    '<div class="grp">Répétition</div>' +
+    '<select class="in" id="rm_f" aria-label="Répétition">' + FQ.map(function(f) { return '<option value="' + f[0] + '"' + ((r[4] || "") === f[0] ? " selected" : "") + '>' + f[1] + '</option>'; }).join("") + '</select>' +
+    '<div class="grp">Traitement</div>' + remProdFields("rm", o) +
+    '<div class="grp">Autres actions</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">' + actions + '</div>' +
+    '<div class="d u" id="rm_err" style="min-height:1.2em"></div>' +
+    '</div>' +
+    '<div class="sheetfoot"><button class="btn" onclick="saveRem()">Enregistrer</button></div>' +
+    '</div></div>';
+}
+function saveRem() {
+  var i = s.remModal, p = P[s.pet], r = p && p.rem[i];
+  if (!r) { closeRem(); return; }
+  var title = $("rm_t").value.trim();
+  if (!title) { var e = $("rm_err"); if (e) e.textContent = "Indiquez le nom du rappel."; return; }
+  var date = $("rm_d").value;
+  r[0] = esc(title);
+  r[3] = date || "";
+  r[4] = $("rm_f").value;
+  r[2] = date ? ((new Date(date) - new Date(iso())) / 864e5 <= 7 ? 1 : 0) : 0;
+  if (date) r[1] = "";
+  r[6] = readRemOpts("rm");
+  closeRem();
+}
+function delRemFromModal(i) {
+  if (!confirm("Supprimer ce rappel ?")) return;
+  P[s.pet].rem.splice(i, 1);
+  s.remModal = -1;
+  render();
+}
+
 function render() {
   save();
   var p = P[s.pet];
@@ -2735,7 +2833,7 @@ function render() {
 
   $("app").innerHTML =
     (needWelcome() ? '' : '<div class="top"><h1>🐾 Pattes</h1>' + (sbUser && syncStatus === "syncing" ? '<span class="badge sync">⏳ Sync…</span>' : '') + '</div>') +
-    content + modal;
+    content + modal + remModalHtml();
   collapsify();
 
   $("tabs").innerHTML = [
